@@ -27,6 +27,8 @@
 #include "../../../Windows/Control/ComboBox.h"
 #include "../../../Windows/Control/Edit.h"
 #include "../../../Windows/Control/ListView.h"
+#include "../../../Windows/Control/ImageList.h"
+#include "../../../Windows/FileDir.h"
 #include "../../../Windows/Control/ReBar.h"
 #include "../../../Windows/Control/Static.h"
 #include "../../../Windows/Control/StatusBar.h"
@@ -52,6 +54,10 @@
 const int kParentFolderID = 100;
 
 const unsigned kParentIndex = (unsigned)(int)-1;
+
+// meZip additions
+const UInt32 kMeListMode_Thumbs = 4;
+const UINT_PTR kMeThumbTimerID = 2;
 const UInt32 kParentIndex_UInt32 = (UInt32)(Int32)kParentIndex;
 
 #if !defined(_WIN32) || defined(UNDER_CE)
@@ -455,6 +461,22 @@ public:
 
   UString _currentFolderPrefix;
   
+  // meZip thumbnails
+  bool _meThumbActive;
+  bool _meThumbBusy;
+  bool _meThumbNeedExtract;
+  NWindows::NControl::CImageList _meThumbList;
+  UString _meThumbPrefix;
+  UStringVector _meThumbNames;
+  CRecordVector<Int32> _meThumbImg;
+  CRecordVector<UInt32> _meThumbPending;
+  UStringVector _meThumbExt;
+  CRecordVector<Int32> _meThumbExtImg;
+  int _meFolderImg;
+  int _meFileImg;
+  NWindows::NFile::NDir::CTempDir _meThumbTemp;
+  FString _meThumbTempDir;
+
   CObjectVector<CFolderLink> _parentFolders;
   NWindows::NDLL::CLibrary _library;
   
@@ -608,6 +630,11 @@ public:
       _thereAreDeletedItems(false),
       _markDeletedItems(true),
       _dontShowMode(false),
+      _meThumbActive(false),
+      _meThumbBusy(false),
+      _meThumbNeedExtract(false),
+      _meFolderImg(0),
+      _meFileImg(0),
       _needSaveInfo(false),
 
       PanelCreated(false),
@@ -925,6 +952,23 @@ public:
   void Refresh_StatusBar();
 
   void AddToArchive();
+  // meZip additions
+  void MeOpenArchiveDialog();
+  void MeNewArchiveDialog();
+  void MeExtractQuick(bool toSubFolder);
+  void MeSetArcCodePage(UInt32 codePage);
+  UString MeGetTopArchivePath() const;
+  bool MeGetItemImageData(unsigned index, UInt64 maxSize, CByteBuffer &buf);
+  void MeSetThumbMode(bool on);
+  void MeAfterRefresh();
+  void MeOnThumbTimer();
+  void MeThumbs_Stop();
+  void MeThumbs_ResetList();
+  void MeSetItemImage(int listIndex, int image);
+  int MeTypeTile(const UString &name);
+  int MeAddTile(HBITMAP bmp);
+  void MeThumbs_ExtractBatch();
+  bool MeIsThumbMode() const { return _meThumbActive; }
 
   int FindDir_InOperatedList(const CRecordVector<UInt32> &indices) const;
   void GetFilePaths(const CRecordVector<UInt32> &indices, UStringVector &paths) const;

@@ -47,7 +47,7 @@ extern bool g_IsNT;
 static const UINT_PTR kTimerID = 1;
 static const UINT kTimerElapse = 1000;
 
-static DWORD kStyles[4] = { LVS_ICON, LVS_SMALLICON, LVS_LIST, LVS_REPORT };
+static DWORD kStyles[5] = { LVS_ICON, LVS_SMALLICON, LVS_LIST, LVS_REPORT, LVS_ICON };
 
 // static const int kCreateFolderID = 101;
 
@@ -147,7 +147,10 @@ LRESULT CPanel::OnMessage(UINT message, WPARAM wParam, LPARAM lParam)
       return 0;
     #endif
     case WM_TIMER:
-      OnTimer();
+      if (wParam == kMeThumbTimerID)
+        MeOnThumbTimer();
+      else
+        OnTimer();
       return 0;
     case WM_CONTEXTMENU:
       if (OnContextMenu(HANDLE(wParam), GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)))
@@ -427,6 +430,8 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
   _listView.SetImageList(Shell_Get_SysImageList_smallIcons(true), LVSIL_SMALL);
   _listView.SetImageList(Shell_Get_SysImageList_smallIcons(false), LVSIL_NORMAL);
+  if (_listViewMode == kMeListMode_Thumbs)
+    MeSetThumbMode(true);
 
   // _exStyle |= LVS_EX_HEADERDRAGDROP;
   // DWORD extendedStyle = _listView.GetExtendedListViewStyle();
@@ -602,6 +607,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
 void CPanel::OnDestroy()
 {
+  MeThumbs_Stop();
   SaveListViewInfo();
   CWindow2::OnDestroy();
 }
@@ -874,8 +880,10 @@ UString CPanel::GetDriveOrNetworkPrefix() const
 
 void CPanel::SetListViewMode(UInt32 index)
 {
-  if (index >= 4)
+  if (index >= 5)
     return;
+  const bool wasThumbs = (_listViewMode == kMeListMode_Thumbs);
+  const bool nowThumbs = (index == kMeListMode_Thumbs);
   _listViewMode = index;
   const LONG_PTR oldStyle = _listView.GetStyle();
   const DWORD newStyle = kStyles[index];
@@ -883,6 +891,11 @@ void CPanel::SetListViewMode(UInt32 index)
   // DWORD tickCount1 = GetTickCount();
   if ((oldStyle & LVS_TYPEMASK) != (LONG_PTR)newStyle)
     _listView.SetStyle((oldStyle & ~(LONG_PTR)(DWORD)LVS_TYPEMASK) | (LONG_PTR)newStyle);
+  if (wasThumbs != nowThumbs)
+  {
+    MeSetThumbMode(nowThumbs);
+    RefreshListCtrl_SaveFocused();
+  }
   // RefreshListCtrlSaveFocused();
   /*
   DWORD tickCount2 = GetTickCount();

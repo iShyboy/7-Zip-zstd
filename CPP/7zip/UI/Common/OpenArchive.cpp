@@ -1357,7 +1357,17 @@ HRESULT CArc::PrepareToOpen(const COpenOptions &op, unsigned formatIndex, CMyCom
       }
     }
     */
-    RINOK(SetProperties(archive, *op.props))
+    // meZip: "cp" property is supported by zip only
+    CObjectVector<CProperty> props2;
+    FOR_VECTOR (pi, *op.props)
+    {
+      const CProperty &prop = (*op.props)[pi];
+      if (prop.Name.IsEqualTo("cp") &&
+          !op.codecs->Formats[formatIndex].Name.IsEqualTo_Ascii_NoCase("zip"))
+        continue;
+      props2.Add(prop);
+    }
+    RINOK(SetProperties(archive, props2))
   }
   
   #endif

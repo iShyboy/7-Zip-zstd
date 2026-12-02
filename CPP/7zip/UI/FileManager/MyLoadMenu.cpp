@@ -418,7 +418,7 @@ void OnMenuActivating(HWND /* hWnd */, HMENU hMenu, int position)
     CMenu menu;
     menu.Attach(hMenu);
     menu.CheckRadioItem(
-        IDM_VIEW_LARGE_ICONS, IDM_VIEW_DETAILS,
+        IDM_VIEW_LARGE_ICONS, IDM_VIEW_THUMBNAILS,
         IDM_VIEW_LARGE_ICONS + g_App.GetListViewMode(), MF_BYCOMMAND);
 
     menu.CheckRadioItem(
@@ -868,9 +868,10 @@ bool OnMenuCommand(HWND hWnd, unsigned id)
     case IDM_VIEW_SMALL_ICONS:
     case IDM_VIEW_LIST:
     case IDM_VIEW_DETAILS:
+    case IDM_VIEW_THUMBNAILS:
     {
       UINT index = id - IDM_VIEW_LARGE_ICONS;
-      if (index < 4)
+      if (index < 5)
       {
         g_App.SetListViewMode(index);
         /*

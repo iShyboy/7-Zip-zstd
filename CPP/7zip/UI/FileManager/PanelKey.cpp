@@ -338,6 +338,7 @@ bool CPanel::OnKeyDown(LPNMLVKEYDOWN keyDownInfo, LRESULT &result)
     case '2':
     case '3':
     case '4':
+    case '5':
       if (ctrl)
       {
         const unsigned styleIndex = (unsigned)(keyDownInfo->wVKey - '1');

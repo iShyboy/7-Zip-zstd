@@ -26,6 +26,8 @@ FM_OBJS = \
   $O\FSFolderCopy.obj \
   $O\HelpUtils.obj \
   $O\LangUtils.obj \
+  $O\MeUi.obj \
+  $O\PanelMe.obj \
   $O\MemDialog.obj \
   $O\MenuPage.obj \
   $O\MyLoadMenu.obj \

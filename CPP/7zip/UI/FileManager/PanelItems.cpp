@@ -932,6 +932,7 @@ HRESULT CPanel::RefreshListCtrl(const CSelectedState &state)
   /*
   _listView.UpdateWindow();
   */
+  MeAfterRefresh();
   Refresh_StatusBar();
   /*
   char s[256];

@@ -90,6 +90,8 @@
 #define IDM_VIEW_SMALL_ICONS     701
 #define IDM_VIEW_LIST            702
 #define IDM_VIEW_DETAILS         703
+#define IDM_VIEW_THUMBNAILS      704
+#define IDM_VIEW_SIDEBAR         741
 
 #define IDM_VIEW_ARANGE_BY_NAME  710
 #define IDM_VIEW_ARANGE_BY_TYPE  711
