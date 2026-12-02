@@ -1277,7 +1277,7 @@ Z7_COM7F_IMF(CAgentFolder::GetFolderProperty(PROPID propID, PROPVARIANT *value))
       case kpidNumSubFiles:  prop = dir.NumSubFiles; break;
         // case kpidName:         prop = dir.Name; break;
       // case kpidPath:         prop = _proxy2->GetFullPathPrefix(_proxyDirIndex); break;
-      case kpidType: prop = UString("7-Zip.") + _agentSpec->ArchiveType; break;
+      case kpidType: prop = UString("meZip.") + _agentSpec->ArchiveType; break;
       case kpidCRC: if (dir.CrcIsDefined) { prop = dir.Crc; } break;
     }
     
@@ -1293,7 +1293,7 @@ Z7_COM7F_IMF(CAgentFolder::GetFolderProperty(PROPID propID, PROPVARIANT *value))
     case kpidNumSubFiles:  prop = dir.NumSubFiles; break;
     case kpidName:         prop = dir.Name; break;
     case kpidPath:         prop = _proxy->GetDirPath_as_Prefix(_proxyDirIndex); break;
-    case kpidType: prop = UString("7-Zip.") + _agentSpec->ArchiveType; break;
+    case kpidType: prop = UString("meZip.") + _agentSpec->ArchiveType; break;
     case kpidCRC: if (dir.CrcIsDefined) prop = dir.Crc; break;
   }
   }

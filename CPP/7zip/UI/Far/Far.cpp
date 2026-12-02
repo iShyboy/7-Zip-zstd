@@ -38,7 +38,7 @@ namespace NFar {
 
 extern
 const char *g_PluginName_for_Error;
-const char *g_PluginName_for_Error = "7-Zip";
+const char *g_PluginName_for_Error = "meZip";
 
 }
 
