@@ -1218,12 +1218,24 @@ void CApp::MoveSubWindows()
   }
   
   int ySize = MyMax((int)(rect.bottom - headerSize), 0);
+
+  // meZip: sidebar (folder tree + preview) at the left side
+  int leftOffset = 0;
+  if (ShowSidebar && _sidebar.IsCreated() && xSize > kMeSidebarWidth * 2)
+  {
+    leftOffset = kMeSidebarWidth + 4;
+    _sidebar.Move(0, headerSize, kMeSidebarWidth, ySize);
+    _sidebar.Show(true);
+  }
+  else if (_sidebar.IsCreated())
+    _sidebar.Show(false);
+  xSize -= leftOffset;
   
   if (NumPanels > 1)
   {
-    Panels[0].Move(0, headerSize, g_Splitter.GetPos(), ySize);
+    Panels[0].Move(leftOffset, headerSize, g_Splitter.GetPos(), ySize);
     int xWidth1 = g_Splitter.GetPos() + kSplitterWidth;
-    Panels[1].Move(xWidth1, headerSize, xSize - xWidth1, ySize);
+    Panels[1].Move(leftOffset + xWidth1, headerSize, xSize - xWidth1, ySize);
   }
   else
   {
@@ -1232,6 +1244,6 @@ void CApp::MoveSubWindows()
     if (PanelsCreated[otherPanel])
       Panels[otherPanel].Move(0, headerSize, 0, ySize);
     */
-    Panels[LastFocusedPanel].Move(0, headerSize, xSize, ySize);
+    Panels[LastFocusedPanel].Move(leftOffset, headerSize, xSize, ySize);
   }
 }

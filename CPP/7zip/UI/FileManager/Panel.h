@@ -84,6 +84,7 @@ DECLARE_INTERFACE(CPanelCallback)
   virtual void DragBegin() = 0;
   virtual void DragEnd() = 0;
   virtual void RefreshTitle(bool always) = 0;
+  virtual void OnFocusedItemChanged() = 0;
 };
 Z7_PURE_INTERFACES_END
 

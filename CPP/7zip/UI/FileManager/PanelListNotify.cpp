@@ -523,6 +523,8 @@ LRESULT CPanel::SetItemText(LVITEMW &item)
 
 void CPanel::OnItemChanged(NMLISTVIEW *item)
 {
+  if (((item->uOldState ^ item->uNewState) & LVIS_FOCUSED) != 0 && _panelCallback)
+    _panelCallback->OnFocusedItemChanged();
   const unsigned index = (unsigned)item->lParam;
   if (index == kParentIndex)
     return;

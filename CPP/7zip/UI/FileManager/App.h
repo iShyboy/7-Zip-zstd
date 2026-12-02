@@ -7,6 +7,7 @@
 #include "../../../Windows/Control/ImageList.h"
 
 #include "AppState.h"
+#include "MeSidebar.h"
 #include "Panel.h"
 
 class CApp;
@@ -54,10 +55,13 @@ public:
   virtual void DragBegin() Z7_override;
   virtual void DragEnd() Z7_override;
   virtual void RefreshTitle(bool always) Z7_override;
+  virtual void OnFocusedItemChanged() Z7_override;
 };
 
 
 class CDropTarget;
+
+const int kMeSidebarWidth = 230;
 
 class CApp
 {
@@ -84,6 +88,8 @@ public:
   NWindows::NControl::CCommandBar _commandBar;
   #endif
   NWindows::NControl::CToolBar _toolBar;
+  CMeSidebar _sidebar;
+  bool ShowSidebar;
 
   CDropTarget *_dropTargetSpec;
   CMyComPtr<IDropTarget> _dropTarget;
@@ -95,6 +101,7 @@ public:
   CApp():
     _window(NULL),
     AutoRefresh_Mode(true),
+    ShowSidebar(true),
     NumPanels(2),
     LastFocusedPanel(0)
   {
@@ -309,6 +316,8 @@ public:
   void OnNotify(int ctrlID, LPNMHDR pnmh);
   void ShowToolbarDropdown(int commandID, const RECT &rcButton);
   void ShowToolbarDropdownForCommand(int commandID);
+  void SwitchSidebar();
+  void OnFocusedItemChanged() { if (ShowSidebar) _sidebar.OnItemChanged(); }
 
   UString PrevTitle;
   void RefreshTitle(bool always = false);

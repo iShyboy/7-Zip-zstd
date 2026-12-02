@@ -81,6 +81,8 @@ struct CWindowInfo
 
 void SaveToolbarsMask(UInt32 toolbarMask);
 UInt32 ReadToolbarsMask();
+bool ReadMeSidebar();
+void SaveMeSidebar(bool show);
 
 const UInt32 kListMode_Report = 3;
 

@@ -9,6 +9,10 @@
 #include "MeUi.h"
 #include "RegistryUtils.h"
 
+#ifdef ZIP7_DARKMODE
+#include "../../../../DarkMode/lib/include/Darkmodelib.h"
+#endif
+
 /*
   GDI+ is loaded dynamically (LoadLibrary), using the flat API,
   so we don't need gdiplus.lib or GDI+ C++ headers.
@@ -166,14 +170,7 @@ void MeGdiplus_Shutdown()
 bool MeIsDarkUi()
 {
 #ifdef ZIP7_DARKMODE
-  if (Read_ClrMode() != 2)
-    return false;
-  NWindows::NRegistry::CKey key;
-  UInt32 v = 1;
-  if (key.Open(HKEY_CURRENT_USER,
-      TEXT("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), KEY_READ) == ERROR_SUCCESS)
-    key.GetValue_UInt32_IfOk(TEXT("AppsUseLightTheme"), v);
-  return v == 0;
+  return dmlib::isEnabled();
 #else
   return false;
 #endif

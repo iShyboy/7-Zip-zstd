@@ -69,6 +69,7 @@ void CPanelCallbackImp::PanelWasFocused() { _app->SetFocusedPanel(_index); _app-
 void CPanelCallbackImp::DragBegin() { _app->DragBegin(_index); }
 void CPanelCallbackImp::DragEnd() { _app->DragEnd(); }
 void CPanelCallbackImp::RefreshTitle(bool always) { _app->RefreshTitlePanel(_index, always); }
+void CPanelCallbackImp::OnFocusedItemChanged() { _app->OnFocusedItemChanged(); }
 
 void CApp::ReloadLangItems()
 {
@@ -369,6 +370,10 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
 
   ReadToolbar();
   ReloadToolbars();
+
+  ShowSidebar = ReadMeSidebar();
+  if (ShowSidebar)
+    _sidebar.Create(_window);
 
   unsigned i;
   for (i = 0; i < kNumPanelsMax; i++)
@@ -1136,10 +1141,23 @@ void CApp::RefreshTitle(bool always)
   NWindows::MySetWindowText(_window, path);
 }
 
+void CApp::SwitchSidebar()
+{
+  ShowSidebar = !ShowSidebar;
+  SaveMeSidebar(ShowSidebar);
+  if (ShowSidebar && !_sidebar.IsCreated())
+    _sidebar.Create(_window);
+  MoveSubWindows();
+  if (ShowSidebar)
+    _sidebar.SyncTree();
+}
+
 void CApp::RefreshTitlePanel(unsigned panelIndex, bool always)
 {
   if (panelIndex != GetFocusedPanelIndex())
     return;
+  if (ShowSidebar)
+    _sidebar.SyncTree();
   RefreshTitle(always);
 }
 
