@@ -109,7 +109,7 @@ BEGIN
     MENUITEM "&List\tCtrl+3",               IDM_VIEW_LIST
     MENUITEM "&Details\tCtrl+4",            IDM_VIEW_DETAILS, MY_MFS_CHECKED
     MENUITEM "&Thumbnails\tCtrl+5",         IDM_VIEW_THUMBNAILS
-    MENUITEM SEPARATOR
+    MY_MENUITEM_SEPARATOR
     MENUITEM "&Sidebar (folders, preview)", IDM_VIEW_SIDEBAR
     MY_MENUITEM_SEPARATOR
     MENUITEM "Name\tCtrl+F3",               IDM_VIEW_ARANGE_BY_NAME

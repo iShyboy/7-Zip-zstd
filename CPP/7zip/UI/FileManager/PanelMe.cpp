@@ -38,7 +38,6 @@ static const int kMeThumbH = 92;
 static const unsigned kMeMaxThumbs = 400;
 static const UInt64 kMeMaxThumbFileSize = (UInt64)8 << 20;
 static const UInt64 kMeMaxThumbBatchSize = (UInt64)300 << 20;
-static const UInt64 kMeMaxPreviewFileSize = (UInt64)32 << 20;
 
 #define kMeTempPrefix FTEXT("7zP")
 
@@ -79,7 +78,6 @@ void CPanel::MeNewArchiveDialog()
 {
   // we ask files and then create new archive from them
   const unsigned kBufSize = 1 << 16;
-  CObjectVector<UString> dummy;
   wchar_t *buf = new wchar_t[kBufSize];
   buf[0] = 0;
   OPENFILENAMEW ofn;
@@ -656,19 +654,7 @@ void CPanel::MeCreateViewBar()
   if (!_meViewBar)
     return;
   _meViewBar.ButtonStructSize();
-  _meViewImages.Create(18, 18, ILC_COLOR32, 0, 2);
-  const COLORREF color = MeGetTextColor();
-  const EMeIcon icons[2] = { kMeIcon_ViewList, kMeIcon_ViewThumbs };
-  for (unsigned i = 0; i < 2; i++)
-  {
-    HBITMAP bmp = MeCreateIconBitmap(icons[i], 18, color);
-    if (bmp)
-    {
-      ImageList_Add(_meViewImages, bmp, NULL);
-      ::DeleteObject(bmp);
-    }
-  }
-  _meViewBar.SetImageList(0, _meViewImages);
+  MeLoadViewBarImages();
   for (unsigned i = 0; i < 2; i++)
   {
     TBBUTTON but;
@@ -705,4 +691,38 @@ void CPanel::MeLayoutViewBar(int xSize, int y, int h)
   const int x = xSize - kMeViewBarWidth - 4;
   _meViewBar.Move(x > 0 ? x : 0, y + (h > 24 ? (h - 24) / 2 : 0), kMeViewBarWidth, h > 24 ? 24 : h);
   ::SetWindowPos((HWND)_meViewBar, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+void CPanel::MeLoadViewBarImages()
+{
+  if (!_meViewBar)
+    return;
+  _meViewBar.SetImageList(0, NULL);
+  _meViewImages.Destroy();
+  _meViewImages.Create(18, 18, ILC_COLOR32, 0, 2);
+  const COLORREF color = MeGetTextColor();
+  const EMeIcon icons[2] = { kMeIcon_ViewList, kMeIcon_ViewThumbs };
+  for (unsigned i = 0; i < 2; i++)
+  {
+    HBITMAP bmp = MeCreateIconBitmap(icons[i], 18, color);
+    if (bmp)
+    {
+      ImageList_Add(_meViewImages, bmp, NULL);
+      ::DeleteObject(bmp);
+    }
+  }
+  _meViewBar.SetImageList(0, _meViewImages);
+}
+
+void CPanel::MeRefreshTheme()
+{
+  MeLoadViewBarImages();
+  if (_meViewBar)
+    ::InvalidateRect((HWND)_meViewBar, NULL, TRUE);
+  if (_meThumbActive)
+  {
+    // tiles contain background color, so we rebuild them
+    _meThumbPrefix.Empty();
+    RefreshListCtrl_SaveFocused();
+  }
 }

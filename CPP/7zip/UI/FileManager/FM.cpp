@@ -879,6 +879,8 @@ static void SaveWindowInfo(HWND aWnd)
   info.Save();
 }
 
+static const UINT_PTR kMeThemeTimerID = 0x4D45;
+
 static void ExecuteCommand(UINT commandID)
 {
   CPanel::CDisableTimerProcessing disableTimerProcessing1(g_App.Panels[0]);
@@ -1146,10 +1148,19 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
       return 0;
     */
       
-    /*
     case WM_SETTINGCHANGE:
+      // "System" color mode: we check Windows theme a little later (many messages can arrive)
+      ::SetTimer(hWnd, kMeThemeTimerID, 400, NULL);
       break;
-    */
+
+    case WM_TIMER:
+      if (wParam == kMeThemeTimerID)
+      {
+        ::KillTimer(hWnd, kMeThemeTimerID);
+        g_App.OnSystemThemeChanged();
+        return 0;
+      }
+      break;
     
     case WM_NOTIFY:
     {

@@ -44,7 +44,7 @@ IF NOT "%ZIP32%" == "" (
 )
 %SZIP% a ..\%ARCH%.7z %COPTS%
 cd %WD%
-copy %BIN%\Install.exe + %ARCH%.7z 7z-zstd-%ARCH%.exe
+copy %BIN%\Install.exe + %ARCH%.7z meZip-%ARCH%.exe
 IF %errorlevel% NEQ 0 EXIT 1
 del %ARCH%.7z
 
@@ -67,17 +67,20 @@ cd %WD% && rd /S /Q Codecs-%ARCH%
 goto :eof
 REM end of doit function.
 
-REM Currently we build 3 architectures as 6 targets with and without darkmode (ndm suffix)
+REM Build every architecture that was downloaded (x64 only for the Release workflow)
 :start
 
-call :doit x86       ""                            "%WD%\bin-x86"       "tc7z.dll"
-call :doit x86-ndm   ""                            "%WD%\bin-x86-ndm"   "tc7z.dll"
+if exist "%WD%\bin-x86" call :doit x86 "" "%WD%\bin-x86" "tc7z.dll"
 
-call :doit x64       "%WD%\bin-x86\7-zip.dll"      "%WD%\bin-x64"       "tc7z64.dll"
-call :doit x64-ndm   "%WD%\bin-x86-ndm\7-zip.dll"  "%WD%\bin-x64-ndm"   "tc7z64.dll"
+if exist "%WD%\bin-x64" (
+  if exist "%WD%\bin-x86\7-zip.dll" (
+    call :doit x64 "%WD%\bin-x86\7-zip.dll" "%WD%\bin-x64" "tc7z64.dll"
+  ) else (
+    call :doit x64 "" "%WD%\bin-x64" "tc7z64.dll"
+  )
+)
 
-call :doit arm64     ""                            "%WD%\bin-arm64"     "tc7zArm64.dll"
-call :doit arm64-ndm ""                            "%WD%\bin-arm64-ndm" "tc7zArm64.dll"
+if exist "%WD%\bin-arm64" call :doit arm64 "" "%WD%\bin-arm64" "tc7zArm64.dll"
 
 REM Total Commander DLL
 cd %WD%\totalcmd

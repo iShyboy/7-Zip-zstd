@@ -633,12 +633,12 @@ public:
       _thereAreDeletedItems(false),
       _markDeletedItems(true),
       _dontShowMode(false),
+      _needSaveInfo(false),
       _meThumbActive(false),
       _meThumbBusy(false),
       _meThumbNeedExtract(false),
       _meFolderImg(0),
       _meFileImg(0),
-      _needSaveInfo(false),
 
       PanelCreated(false),
       _mySelectMode(false),
@@ -965,6 +965,8 @@ public:
   void MeSetThumbMode(bool on);
   void MeCreateViewBar();
   void MeUpdateViewBar();
+  void MeLoadViewBarImages();
+  void MeRefreshTheme();
   void MeLayoutViewBar(int xSize, int y, int h);
   void MeAfterRefresh();
   void MeOnThumbTimer();

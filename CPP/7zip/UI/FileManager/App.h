@@ -101,9 +101,9 @@ public:
   CApp():
     _window(NULL),
     AutoRefresh_Mode(true),
-    ShowSidebar(true),
     NumPanels(2),
-    LastFocusedPanel(0)
+    LastFocusedPanel(0),
+    ShowSidebar(true)
   {
     SetPanels_AutoRefresh_Mode();
   }
@@ -317,6 +317,8 @@ public:
   void ShowToolbarDropdown(int commandID, const RECT &rcButton);
   void ShowToolbarDropdownForCommand(int commandID);
   void SwitchSidebar();
+  void OnThemeChanged();
+  void OnSystemThemeChanged();
   void OnFocusedItemChanged() { if (ShowSidebar) _sidebar.OnItemChanged(); }
 
   UString PrevTitle;

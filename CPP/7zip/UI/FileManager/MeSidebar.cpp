@@ -68,6 +68,7 @@ LRESULT CALLBACK CMeSidebar::SidebarProc_Thunk(HWND h, UINT m, WPARAM w, LPARAM 
 
 LRESULT CALLBACK CMeSidebar::PreviewProc_Thunk(HWND h, UINT m, WPARAM w, LPARAM l)
 {
+  (void)w;
   if (m == WM_NCCREATE)
     ::SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)((LPCREATESTRUCTW)l)->lpCreateParams);
   CMeSidebar *self = (CMeSidebar *)::GetWindowLongPtrW(h, GWLP_USERDATA);

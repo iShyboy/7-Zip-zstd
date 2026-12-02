@@ -1141,6 +1141,43 @@ void CApp::RefreshTitle(bool always)
   NWindows::MySetWindowText(_window, path);
 }
 
+/* OnThemeChanged() is called after "Color mode" was changed.
+   It updates parts of UI that are drawn by meZip itself (icons, sidebar, thumbnails). */
+void CApp::OnThemeChanged()
+{
+  if (!_window)
+    return;
+  ReloadToolbars();
+  MoveSubWindows();
+  for (unsigned i = 0; i < kNumPanelsMax; i++)
+    if (Panels[i].PanelCreated)
+      Panels[i].MeRefreshTheme();
+  if (_sidebar.IsCreated())
+    _sidebar.ApplyTheme();
+}
+
+/* OnSystemThemeChanged() is called, when Windows settings were changed.
+   In "System" color mode we follow Windows theme (dark / light) without restart. */
+void CApp::OnSystemThemeChanged()
+{
+#ifdef ZIP7_DARKMODE
+  if (!_window)
+    return;
+  if (dmlib::doesConfigFileExist() || !dmlib::isAtLeastWindows10() || Read_ClrMode() != 2)
+    return;
+  const bool wantDark = dmlib::isDarkModeReg();
+  if (wantDark == dmlib::isEnabled())
+    return;
+  dmlib::setDarkModeConfig();
+  dmlib::setDefaultColors(true);
+  HWND hMain = _window;
+  dmlib::setChildCtrlsTheme(hMain);
+  dmlib::setDarkTitleBarEx(hMain, true);
+  ::RedrawWindow(hMain, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+  OnThemeChanged();
+#endif
+}
+
 void CApp::SwitchSidebar()
 {
   ShowSidebar = !ShowSidebar;
