@@ -27,6 +27,11 @@ enum
   kMenuCmdID_Toolbar_Add = kMenuCmdID_Toolbar_Start,
   kMenuCmdID_Toolbar_Extract,
   kMenuCmdID_Toolbar_Test,
+  kMenuCmdID_Toolbar_Open,
+  kMenuCmdID_Toolbar_New,
+  kMenuCmdID_Toolbar_Delete,
+  kMenuCmdID_Toolbar_Columns,
+  kMenuCmdID_Toolbar_CodePage,
   kMenuCmdID_Toolbar_End
 };
 
@@ -253,7 +258,7 @@ public:
     if (mask & ((UInt32)1 << 31))
     {
       ShowButtonsLables = !g_IsSmallScreen;
-      LargeButtons = false;
+      LargeButtons = true;
       ShowStandardToolbar = ShowArchiveToolbar = true;
     }
     else
@@ -302,6 +307,8 @@ public:
   void TestArchives() { GetFocusedPanel().TestArchives(); }
 
   void OnNotify(int ctrlID, LPNMHDR pnmh);
+  void ShowToolbarDropdown(int commandID, const RECT &rcButton);
+  void ShowToolbarDropdownForCommand(int commandID);
 
   UString PrevTitle;
   void RefreshTitle(bool always = false);

@@ -196,6 +196,14 @@
 #define IDS_BUTTON_COPY                 7203
 #define IDS_BUTTON_MOVE                 7204
 #define IDS_BUTTON_DELETE               7205
+#define IDS_ME_OPEN                     7270
+#define IDS_ME_NEW                      7271
+#define IDS_ME_COLUMNS                  7272
+#define IDS_ME_CODEPAGE                 7273
+#define IDS_ME_EXTRACT_HERE             7274
+#define IDS_ME_EXTRACT_TO_FOLDER        7275
+#define IDS_ME_DEFAULT                  7276
+#define IDS_ME_EXTRACT_TO               7277
 #define IDS_BUTTON_INFO                 7206
 
 #define IDS_SPLITTING                   7303

@@ -889,6 +889,13 @@ static void ExecuteCommand(UINT commandID)
     case kMenuCmdID_Toolbar_Add: g_App.AddToArchive(); break;
     case kMenuCmdID_Toolbar_Extract: g_App.ExtractArchives(); break;
     case kMenuCmdID_Toolbar_Test: g_App.TestArchives(); break;
+    case kMenuCmdID_Toolbar_Open: g_App.GetFocusedPanel().MeOpenArchiveDialog(); break;
+    case kMenuCmdID_Toolbar_New: g_App.GetFocusedPanel().MeNewArchiveDialog(); break;
+    case kMenuCmdID_Toolbar_Delete: g_App.Delete(GetKeyState(VK_SHIFT) >= 0); break;
+    case kMenuCmdID_Toolbar_Columns:
+    case kMenuCmdID_Toolbar_CodePage:
+      g_App.ShowToolbarDropdownForCommand(commandID);
+      break;
   }
 }
 
