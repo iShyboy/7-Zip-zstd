@@ -1,5 +1,11 @@
 
-# README
+# meZip
+
+meZip is a fork of [7-Zip] ZS (7-Zip 26.06 with additional codecs such as Zstandard, Brotli, LZ4) with a reworked File Manager interface:
+a large labelled toolbar (Open, Extract, New, Add, Delete, Test, Columns, Code page), a folder tree and image preview sidebar,
+a thumbnail view mode and a code page selector for archive file names.
+
+meZip is based on the work of Igor Pavlov (7-Zip), Tino Reichardt (7-Zip ZS) and Sergey G. Brester. See the license files for details.
 
 This is the Github Page of [7-Zip] ZS with support of additional Codecs. The library used therefore is located here: [Multithreading Library](https://github.com/mcmilk/zstdmt)
 

@@ -589,6 +589,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
   const int sizes[] = {220, 320, 420, -1};
   _statusBar.SetParts(4, sizes);
+  MeCreateViewBar();
   // _statusBar2.SetParts(5, sizes);
 
   /*
@@ -646,6 +647,7 @@ void CPanel::ChangeWindowSize(int xSize, int ySize)
   }
   _listView.Move(0, kHeaderSize, xSize, yListViewSize);
   _statusBar.Move(0, kHeaderSize + yListViewSize, xSize, kStatusBarSize);
+  MeLayoutViewBar(xSize, kHeaderSize + yListViewSize, kStatusBarSize);
   // _statusBar2.MoveWindow(0, kHeaderSize + yListViewSize + kStatusBarSize, xSize, kStatusBar2Size);
   // _statusBar.MoveWindow(0, 100, xSize, kStatusBarSize);
   // _statusBar2.MoveWindow(0, 200, xSize, kStatusBar2Size);
@@ -754,6 +756,12 @@ bool CPanel::OnCommand(unsigned code, unsigned itemID, LPARAM lParam, LRESULT &r
   {
     if (OnComboBoxCommand(code, lParam, result))
       return true;
+  }
+  if (_meViewBar && lParam == (LPARAM)(HWND)_meViewBar && (itemID == 1 || itemID == 2))
+  {
+    SetListViewMode(itemID == 2 ? kMeListMode_Thumbs : 3);
+    result = 0;
+    return true;
   }
   return CWindow2::OnCommand(code, itemID, lParam, result);
 }
@@ -896,6 +904,7 @@ void CPanel::SetListViewMode(UInt32 index)
     MeSetThumbMode(nowThumbs);
     RefreshListCtrl_SaveFocused();
   }
+  MeUpdateViewBar();
   // RefreshListCtrlSaveFocused();
   /*
   DWORD tickCount2 = GetTickCount();

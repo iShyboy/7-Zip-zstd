@@ -28,6 +28,7 @@ using namespace NWindows;
 using namespace NFile;
 
 extern UInt32 g_FmArcCodePage; // Agent.cpp
+extern HINSTANCE g_hInstance;
 
 // function from ContextMenu.cpp
 UString GetSubFolderNameForExtract(const UString &arcPath);
@@ -639,4 +640,69 @@ void CPanel::MeOnThumbTimer()
     _meThumbTemp.Remove();
   }
   _meThumbBusy = false;
+}
+
+// ---------------------------------------------------------------- status bar view buttons
+
+static const int kMeViewBarWidth = 68;
+
+void CPanel::MeCreateViewBar()
+{
+  _meViewBar.Attach(::CreateWindowEx(0, TOOLBARCLASSNAME, NULL, 0
+      | WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS
+      | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS
+      | CCS_NODIVIDER | CCS_NORESIZE | CCS_NOPARENTALIGN,
+      0, 0, kMeViewBarWidth, 22, (*this), NULL, g_hInstance, NULL));
+  if (!_meViewBar)
+    return;
+  _meViewBar.ButtonStructSize();
+  _meViewImages.Create(18, 18, ILC_COLOR32, 0, 2);
+  const COLORREF color = MeGetTextColor();
+  const EMeIcon icons[2] = { kMeIcon_ViewList, kMeIcon_ViewThumbs };
+  for (unsigned i = 0; i < 2; i++)
+  {
+    HBITMAP bmp = MeCreateIconBitmap(icons[i], 18, color);
+    if (bmp)
+    {
+      ImageList_Add(_meViewImages, bmp, NULL);
+      ::DeleteObject(bmp);
+    }
+  }
+  _meViewBar.SetImageList(0, _meViewImages);
+  for (unsigned i = 0; i < 2; i++)
+  {
+    TBBUTTON but;
+    memset(&but, 0, sizeof(but));
+    but.iBitmap = (int)i;
+    but.idCommand = (int)i + 1;
+    but.fsState = TBSTATE_ENABLED;
+    but.fsStyle = TBSTYLE_CHECKGROUP;
+    #ifdef _UNICODE
+    _meViewBar.AddButton(1, &but);
+    #else
+    _meViewBar.AddButtonW(1, &but);
+    #endif
+  }
+  ::SendMessage((HWND)_meViewBar, TB_SETBUTTONSIZE, 0, MAKELONG(30, 22));
+  MeUpdateViewBar();
+}
+
+void CPanel::MeUpdateViewBar()
+{
+  if (!_meViewBar)
+    return;
+  const bool thumbs = (_listViewMode == kMeListMode_Thumbs);
+  ::SendMessage((HWND)_meViewBar, TB_CHECKBUTTON, 1, MAKELONG(thumbs ? FALSE : TRUE, 0));
+  ::SendMessage((HWND)_meViewBar, TB_CHECKBUTTON, 2, MAKELONG(thumbs ? TRUE : FALSE, 0));
+}
+
+void CPanel::MeLayoutViewBar(int xSize, int y, int h)
+{
+  if (!_meViewBar)
+    return;
+  const int sizes[5] = { 220, 320, 420, xSize - kMeViewBarWidth - 8 > 440 ? xSize - kMeViewBarWidth - 8 : 440, -1 };
+  _statusBar.SetParts(5, sizes);
+  const int x = xSize - kMeViewBarWidth - 4;
+  _meViewBar.Move(x > 0 ? x : 0, y + (h > 24 ? (h - 24) / 2 : 0), kMeViewBarWidth, h > 24 ? 24 : h);
+  ::SetWindowPos((HWND)_meViewBar, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }

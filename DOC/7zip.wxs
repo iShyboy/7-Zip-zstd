@@ -8,7 +8,7 @@
 <?define MmmmVer = "$(var.MmVer).$(var.VerBuild).0" ?>
 <?define UpgradeMinVer = "4.38" ?>
 
-<?define ProductName = "7-Zip" ?>
+<?define ProductName = "meZip" ?>
 
 <?ifndef MyCPU?>
   <?define MyCPU = "Intel" ?>
@@ -107,10 +107,10 @@
     <Property Id="MSIRMSHUTDOWN" Value="2"/>
 
     <Property Id="INSTALLDIR">
-      <RegistrySearch Id="My7zipPathLM"  Type="raw" Root="HKLM" Key="Software\7-Zip" Name="Path" />
-      <RegistrySearch Id="My7zipPathLM2" Type="raw" Root="HKLM" Key="Software\7-Zip" Name="Path$(var.NumBits)" />
-      <RegistrySearch Id="My7zipPath"    Type="raw" Root="HKCU" Key="Software\7-Zip" Name="Path" />
-      <RegistrySearch Id="My7zipPath2"   Type="raw" Root="HKCU" Key="Software\7-Zip" Name="Path$(var.NumBits)" />
+      <RegistrySearch Id="My7zipPathLM"  Type="raw" Root="HKLM" Key="Software\meZip" Name="Path" />
+      <RegistrySearch Id="My7zipPathLM2" Type="raw" Root="HKLM" Key="Software\meZip" Name="Path$(var.NumBits)" />
+      <RegistrySearch Id="My7zipPath"    Type="raw" Root="HKCU" Key="Software\meZip" Name="Path" />
+      <RegistrySearch Id="My7zipPath2"   Type="raw" Root="HKCU" Key="Software\meZip" Name="Path$(var.NumBits)" />
     </Property>
 
     <Property Id="ALLUSERS">2</Property>
@@ -124,46 +124,46 @@
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="$(var.PFilesFolder)" Name="Files">
-        <Directory Id="INSTALLDIR" Name="7-Zip">
+        <Directory Id="INSTALLDIR" Name="meZip">
 
           <Component Id="InstallRegCU" Guid="$(var.CompInstallRegCU)" DiskId="1" Win64="$(var.Is64)">
-            <Registry Id="MyInstallRegCU"  Root="HKCU" Key="Software\7-Zip" Name="Path" Action="write" Type="string" Value="[INSTALLDIR]" />
-            <Registry Id="MyInstallRegCU2" Root="HKCU" Key="Software\7-Zip" Name="Path$(var.NumBits)" Action="write" Type="string" Value="[INSTALLDIR]" />
+            <Registry Id="MyInstallRegCU"  Root="HKCU" Key="Software\meZip" Name="Path" Action="write" Type="string" Value="[INSTALLDIR]" />
+            <Registry Id="MyInstallRegCU2" Root="HKCU" Key="Software\meZip" Name="Path$(var.NumBits)" Action="write" Type="string" Value="[INSTALLDIR]" />
           </Component>
           <Component Id="InstallRegLM" Guid="$(var.CompInstallRegLM)" DiskId="1" Win64="$(var.Is64)">
             <Condition>Privileged</Condition>
-            <Registry Id="MyInstallRegLM"  Root="HKLM" Key="Software\7-Zip" Name="Path" Action="write" Type="string" Value="[INSTALLDIR]" />
-            <Registry Id="MyInstallRegLM2" Root="HKLM" Key="Software\7-Zip" Name="Path$(var.NumBits)" Action="write" Type="string" Value="[INSTALLDIR]" />
+            <Registry Id="MyInstallRegLM"  Root="HKLM" Key="Software\meZip" Name="Path" Action="write" Type="string" Value="[INSTALLDIR]" />
+            <Registry Id="MyInstallRegLM2" Root="HKLM" Key="Software\meZip" Name="Path$(var.NumBits)" Action="write" Type="string" Value="[INSTALLDIR]" />
           </Component>
           
 
           <Component Id="InstallRegWild" Guid="$(var.CompInstallRegWild)" DiskId="1" Win64="$(var.Is64)">
             <Registry Id="MyInstallRegWild" Action="write" Type="string"
-               Root="HKCR" Key="*\shellex\ContextMenuHandlers\7-Zip"
+               Root="HKCR" Key="*\shellex\ContextMenuHandlers\meZip"
                Value="$(var.ShellExtId)" />
           </Component>
 
           <Component Id="InstallRegDirectory" Guid="$(var.CompInstallRegDirectory)" DiskId="1" Win64="$(var.Is64)">
             <Registry Id="MyInstallRegDirectory" Action="write" Type="string"
-               Root="HKCR" Key="Directory\shellex\ContextMenuHandlers\7-Zip"
+               Root="HKCR" Key="Directory\shellex\ContextMenuHandlers\meZip"
                Value="$(var.ShellExtId)" />
           </Component>
 
           <Component Id="InstallRegFolder" Guid="$(var.CompInstallRegFolder)" DiskId="1" Win64="$(var.Is64)">
             <Registry Id="MyInstallRegFolder" Action="write" Type="string"
-               Root="HKCR" Key="Folder\shellex\ContextMenuHandlers\7-Zip"
+               Root="HKCR" Key="Folder\shellex\ContextMenuHandlers\meZip"
                Value="$(var.ShellExtId)" />
           </Component>
 
           <Component Id="InstallRegDirDD" Guid="$(var.CompInstallRegDirDD)" DiskId="1" Win64="$(var.Is64)">
             <Registry Id="MyInstallRegDirDD" Action="write" Type="string"
-               Root="HKCR" Key="Directory\shellex\DragDropHandlers\7-Zip"
+               Root="HKCR" Key="Directory\shellex\DragDropHandlers\meZip"
                Value="$(var.ShellExtId)" />
           </Component>
 
           <Component Id="InstallRegDriveDD" Guid="$(var.CompInstallRegDriveDD)" DiskId="1" Win64="$(var.Is64)">
             <Registry Id="MyInstallRegDriveDD" Action="write" Type="string"
-               Root="HKCR" Key="Drive\shellex\DragDropHandlers\7-Zip"
+               Root="HKCR" Key="Drive\shellex\DragDropHandlers\meZip"
                Value="$(var.ShellExtId)" />
           </Component>
 
@@ -171,7 +171,7 @@
             <Condition>Privileged</Condition>
             <Registry Id="MyInstallRegApproved" Action="write" Type="string"
                Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved"
-               Name="$(var.ShellExtId)" Value="7-Zip Shell Extension" />
+               Name="$(var.ShellExtId)" Value="meZip Shell Extension" />
           </Component>
 
 
@@ -187,7 +187,7 @@
 
           <Component Id="Fm" Guid="$(var.CompFm)" DiskId="1" Win64="$(var.Is64)">
             <File Id="_7zFM.exe" Name="7zFM.exe">
-              <Shortcut Id="startmenuFmShortcut" Directory="PMenu" Name="7zipFM" LongName="7-Zip ZS File Manager" />
+              <Shortcut Id="startmenuFmShortcut" Directory="PMenu" Name="7zipFM" LongName="meZip File Manager" />
             </File>
           </Component>
 
@@ -247,7 +247,7 @@
 
           <Component Id="Help" Guid="$(var.CompHelp)">
             <File Id="_7zip.chm" Name="7-zip.chm" DiskId="1" >
-              <Shortcut Id="startmenuHelpShortcut" Directory="PMenu" Name="7zipHelp" LongName="7-Zip Help" />
+              <Shortcut Id="startmenuHelpShortcut" Directory="PMenu" Name="7zipHelp" LongName="meZip Help" />
             </File>
           </Component>
 
@@ -354,11 +354,11 @@
       </Directory>
 
       <Directory Id="ProgramMenuFolder" Name="PMenu" LongName="Programs">
-        <Directory Id="PMenu" Name="7zip" LongName="7-Zip" />
+        <Directory Id="PMenu" Name="7zip" LongName="meZip" />
       </Directory>
     </Directory>
 
-    <Feature Id="Complete" Title="7-Zip" Description="The complete package."
+    <Feature Id="Complete" Title="meZip" Description="The complete package."
          Display="expand" Level="1" ConfigurableDirectory="INSTALLDIR"
          Absent="disallow" AllowAdvertise="no" >
       <Feature Id="Program" Title="Program files" Description="Program files." Level="1"

@@ -444,6 +444,8 @@ public:
 
   NWindows::NControl::CReBar _headerReBar;
   NWindows::NControl::CToolBar _headerToolBar;
+  NWindows::NControl::CToolBar _meViewBar;
+  NWindows::NControl::CImageList _meViewImages;
   NWindows::NControl::
     #ifdef UNDER_CE
     CComboBox
@@ -961,6 +963,9 @@ public:
   UString MeGetTopArchivePath() const;
   bool MeGetItemImageData(unsigned index, UInt64 maxSize, CByteBuffer &buf);
   void MeSetThumbMode(bool on);
+  void MeCreateViewBar();
+  void MeUpdateViewBar();
+  void MeLayoutViewBar(int xSize, int y, int h);
   void MeAfterRefresh();
   void MeOnThumbTimer();
   void MeThumbs_Stop();
