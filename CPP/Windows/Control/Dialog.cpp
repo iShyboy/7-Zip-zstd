@@ -49,29 +49,7 @@ DialogProcedure(HWND dialogHWND, UINT message, WPARAM wParam, LPARAM lParam)
 #endif
 #if !defined(Z7_SFX)
       if (!dmlib::doesConfigFileExist())
-      {
-        switch (Read_ClrMode())
-        {
-          case 0:
-          {
-            dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
-            break;
-          }
-
-          case 2:
-          {
-            dmlib::setDarkModeConfig();
-            break;
-          }
-
-          //case 1:
-          default:
-          {
-            break;
-          }
-        }
-        dmlib::setDefaultColors(false);
-      }
+        Apply_ClrMode(Read_ClrMode());
 #endif
       dmlib::setDarkWndNotifySafeEx(*dialog, true, true);
 #endif

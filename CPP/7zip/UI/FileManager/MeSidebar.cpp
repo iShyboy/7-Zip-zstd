@@ -76,6 +76,22 @@ LRESULT CALLBACK CMeSidebar::PreviewProc_Thunk(HWND h, UINT m, WPARAM w, LPARAM 
   {
     case WM_ERASEBKGND:
       return 1;
+    case WM_SIZE:
+      if (self && self->_bitmap && self->_previewBuf.Size() != 0)
+      {
+        RECT rc;
+        ::GetClientRect(h, &rc);
+        const int w = rc.right - 8;
+        const int h = rc.bottom - 8;
+        if (w > 8 && h > 8)
+        {
+          HBITMAP bmp = MeDecodeImageToBox(self->_previewBuf, self->_previewBuf.Size(),
+              w, h, MeGetBackColor(), false);
+          if (bmp)
+            self->SetPreviewBitmap(bmp);
+        }
+      }
+      return 0;
     case WM_PAINT:
     {
       PAINTSTRUCT ps;
@@ -98,11 +114,17 @@ LRESULT CALLBACK CMeSidebar::PreviewProc_Thunk(HWND h, UINT m, WPARAM w, LPARAM 
           ::DeleteDC(mem);
         }
       }
-      // separator line on top
-      HPEN pen = ::CreatePen(PS_SOLID, 1, MeIsDarkUi() ? RGB(0x50, 0x50, 0x50) : ::GetSysColor(COLOR_3DSHADOW));
+      // border: the preview can be docked below or beside the files
+#ifdef ZIP7_DARKMODE
+      const COLORREF edgeColor = dmlib::isEnabled() ? dmlib::getEdgeColor() : ::GetSysColor(COLOR_3DSHADOW);
+#else
+      const COLORREF edgeColor = ::GetSysColor(COLOR_3DSHADOW);
+#endif
+      HPEN pen = ::CreatePen(PS_SOLID, 1, edgeColor);
       HGDIOBJ oldPen = ::SelectObject(dc, pen);
-      ::MoveToEx(dc, 0, 0, NULL);
-      ::LineTo(dc, rc.right, 0);
+      HBRUSH oldBr = (HBRUSH)::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+      ::Rectangle(dc, rc.left, rc.top, rc.right, rc.bottom);
+      ::SelectObject(dc, oldBr);
       ::SelectObject(dc, oldPen);
       ::DeleteObject(pen);
       ::EndPaint(h, &ps);
@@ -128,9 +150,11 @@ bool CMeSidebar::Create(HWND parent)
       WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_HASBUTTONS | TVS_SHOWSELALWAYS |
       TVS_HASLINES | TVS_LINESATROOT | TVS_DISABLEDRAGDROP,
       0, 0, 50, 50, _wnd, NULL, g_hInstance, NULL);
+  /* The preview is docked below or beside the file panels, so it must be a
+     child of the main window, not of the (left) sidebar. */
   _preview = ::CreateWindowExW(0, kPreviewClass, L"",
-      WS_CHILD | WS_VISIBLE,
-      0, 0, 50, 50, _wnd, NULL, g_hInstance, this);
+      WS_CHILD,
+      0, 0, 50, 50, parent, NULL, g_hInstance, this);
   if (_tree)
   {
     SHFILEINFOW sfi;
@@ -166,6 +190,10 @@ void CMeSidebar::Destroy()
     ::DestroyWindow(_wnd);
     _wnd = NULL;
     _tree = NULL;
+  }
+  if (_preview)
+  {
+    ::DestroyWindow(_preview);
     _preview = NULL;
   }
   if (_bitmap)
@@ -173,6 +201,7 @@ void CMeSidebar::Destroy()
     ::DeleteObject(_bitmap);
     _bitmap = NULL;
   }
+  _previewBuf.Free();
   _nodes.Clear();
   _rootKey.Empty();
   _inDestroy = false;
@@ -182,10 +211,20 @@ void CMeSidebar::ApplyTheme()
 {
   if (!_tree)
     return;
-  const bool dark = MeIsDarkUi();
-  ::SendMessageW(_tree, TVM_SETBKCOLOR, 0, dark ? (LPARAM)MeGetBackColor() : (LPARAM)-1);
-  ::SendMessageW(_tree, TVM_SETTEXTCOLOR, 0, dark ? (LPARAM)MeGetTextColor() : (LPARAM)-1);
-  ::SendMessageW(_tree, TVM_SETLINECOLOR, 0, dark ? (LPARAM)RGB(0x60, 0x60, 0x60) : (LPARAM)-1);
+#ifdef ZIP7_DARKMODE
+  if (dmlib::isEnabled())
+  {
+    ::SendMessageW(_tree, TVM_SETBKCOLOR, 0, (LPARAM)MeGetBackColor());
+    ::SendMessageW(_tree, TVM_SETTEXTCOLOR, 0, (LPARAM)MeGetTextColor());
+    ::SendMessageW(_tree, TVM_SETLINECOLOR, 0, (LPARAM)dmlib::getEdgeColor());
+  }
+  else
+#endif
+  {
+    ::SendMessageW(_tree, TVM_SETBKCOLOR, 0, (LPARAM)-1);
+    ::SendMessageW(_tree, TVM_SETTEXTCOLOR, 0, (LPARAM)-1);
+    ::SendMessageW(_tree, TVM_SETLINECOLOR, 0, (LPARAM)-1);
+  }
   if (_preview)
     ::InvalidateRect(_preview, NULL, TRUE);
 }
@@ -202,18 +241,25 @@ void CMeSidebar::Show(bool show)
     ::ShowWindow(_wnd, show ? SW_SHOW : SW_HIDE);
 }
 
+void CMeSidebar::MovePreview(int x, int y, int w, int h)
+{
+  if (_preview)
+    ::MoveWindow(_preview, x, y, w, h, TRUE);
+}
+
+void CMeSidebar::ShowPreview(bool show)
+{
+  if (_preview)
+    ::ShowWindow(_preview, show ? SW_SHOW : SW_HIDE);
+}
+
 void CMeSidebar::Layout()
 {
   if (!_wnd || !_tree)
     return;
   RECT rc;
   ::GetClientRect(_wnd, &rc);
-  int ph = (rc.right * 62) / 100;
-  if (ph < 110) ph = 110;
-  if (ph > rc.bottom / 2) ph = rc.bottom / 2;
-  if (ph < 0) ph = 0;
-  ::MoveWindow(_tree, 0, 0, rc.right, rc.bottom - ph, TRUE);
-  ::MoveWindow(_preview, 0, rc.bottom - ph, rc.right, ph, TRUE);
+  ::MoveWindow(_tree, 0, 0, rc.right, rc.bottom, TRUE);
 }
 
 // ----------------------------------------------------------------- tree
@@ -511,6 +557,7 @@ void CMeSidebar::UpdatePreview()
     return;
   CPanel &panel = g_App.GetFocusedPanel();
   HBITMAP bmp = NULL;
+  _previewBuf.Free();
   const int index = panel._folder ? panel._listView.GetFocusedItem() : -1;
   if (index >= 0)
   {
@@ -523,10 +570,11 @@ void CMeSidebar::UpdatePreview()
       {
         RECT rc;
         ::GetClientRect(_preview, &rc);
-        const int w = rc.right - 8;
-        const int h = rc.bottom - 8;
-        if (w > 8 && h > 8)
-          bmp = MeDecodeImageToBox(buf, buf.Size(), w, h, MeGetBackColor(), false);
+        const int w = MyMax(rc.right - 8, 120);
+        const int h = MyMax(rc.bottom - 8, 120);
+        bmp = MeDecodeImageToBox(buf, buf.Size(), w, h, MeGetBackColor(), false);
+        if (bmp)
+          _previewBuf = buf; // keep data to re-render after resize
       }
     }
   }
@@ -556,6 +604,8 @@ LRESULT CMeSidebar::OnMessage(UINT message, WPARAM wParam, LPARAM lParam)
       {
         ::KillTimer(_wnd, kPreviewTimerID);
         UpdatePreview();
+        // the preview window may have appeared / disappeared: re-layout panels
+        g_App.MoveSubWindows();
         return 0;
       }
       break;

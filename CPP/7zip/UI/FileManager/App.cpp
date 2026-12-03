@@ -116,29 +116,7 @@ void CApp::SetListSettings()
   }
 #ifdef ZIP7_DARKMODE
   if (!dmlib::doesConfigFileExist())
-  {
-    switch (Read_ClrMode())
-    {
-      case 0:
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
-        break;
-      }
-
-      case 2:
-      {
-        dmlib::setDarkModeConfig();
-        break;
-      }
-
-      //case 1:
-      default:
-      {
-        return;
-      }
-    }
-    dmlib::setDefaultColors(false);
-  }
+    Apply_ClrMode(Read_ClrMode());
 #endif
 }
 
@@ -372,8 +350,12 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
   ReloadToolbars();
 
   ShowSidebar = ReadMeSidebar();
-  if (ShowSidebar)
-    _sidebar.Create(_window);
+  MePreviewMode = ReadMePreviewMode();
+  MeSidebarWidth = (int)ReadMeSidebarWidth();
+  MePreviewSize = (int)ReadMePreviewSize();
+  /* Always create the sidebar: it also owns the preview window, which can be
+     docked below / beside the files even when the folder tree is hidden. */
+  _sidebar.Create(_window);
 
   unsigned i;
   for (i = 0; i < kNumPanelsMax; i++)
@@ -382,6 +364,9 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
   AppState.Read();
   
   SetListSettings();
+#ifdef ZIP7_DARKMODE
+  _meThemeDarkApplied = dmlib::isThemeDark();
+#endif
 
   if (LastFocusedPanel >= kNumPanelsMax)
     LastFocusedPanel = 0;
@@ -1147,6 +1132,9 @@ void CApp::OnThemeChanged()
 {
   if (!_window)
     return;
+#ifdef ZIP7_DARKMODE
+  _meThemeDarkApplied = dmlib::isThemeDark();
+#endif
   ReloadToolbars();
   MoveSubWindows();
   for (unsigned i = 0; i < kNumPanelsMax; i++)
@@ -1161,19 +1149,20 @@ void CApp::OnThemeChanged()
 void CApp::OnSystemThemeChanged()
 {
 #ifdef ZIP7_DARKMODE
-  if (!_window)
-    return;
-  if (dmlib::doesConfigFileExist() || !dmlib::isAtLeastWindows10() || Read_ClrMode() != 2)
+  if (!_window || !dmlib::isAtLeastWindows10() || Read_ClrMode() != 2)
     return;
   const bool wantDark = dmlib::isDarkModeReg();
-  if (wantDark == dmlib::isEnabled())
+  if (wantDark == _meThemeDarkApplied)
     return;
-  dmlib::setDarkModeConfig();
-  dmlib::setDefaultColors(true);
-  HWND hMain = _window;
-  dmlib::setChildCtrlsTheme(hMain);
-  dmlib::setDarkTitleBarEx(hMain, true);
-  ::RedrawWindow(hMain, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+  if (!dmlib::doesConfigFileExist())
+  {
+    Apply_ClrMode(2);
+    HWND hMain = _window;
+    dmlib::setChildCtrlsTheme(hMain);
+    dmlib::setDarkTitleBarEx(hMain, true);
+    ::RedrawWindow(hMain, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+  }
+  // With an INI file dmlib follows Windows itself; meZip-drawn parts still need a refresh.
   OnThemeChanged();
 #endif
 }
@@ -1182,11 +1171,44 @@ void CApp::SwitchSidebar()
 {
   ShowSidebar = !ShowSidebar;
   SaveMeSidebar(ShowSidebar);
-  if (ShowSidebar && !_sidebar.IsCreated())
-    _sidebar.Create(_window);
   MoveSubWindows();
   if (ShowSidebar)
     _sidebar.SyncTree();
+}
+
+void CApp::SwitchPreviewMode(UInt32 mode)
+{
+  if (mode > 2)
+    mode = 0;
+  MePreviewMode = mode;
+  SaveMePreviewMode(mode);
+  MoveSubWindows();
+}
+
+void CApp::SaveMeLayout()
+{
+  SaveMeSidebarWidth((UInt32)MeSidebarWidth);
+  SaveMePreviewSize((UInt32)MePreviewSize);
+}
+
+void CApp::SetMeSidebarWidth(int width)
+{
+  RECT rc;
+  int maxWidth = 200;
+  if (_window && ::GetClientRect(_window, &rc))
+    maxWidth = MyMax(maxWidth, rc.right - 320);
+  MeSidebarWidth = MyMax(120, MyMin(width, maxWidth));
+  MoveSubWindows();
+}
+
+void CApp::SetMePreviewSize(int size)
+{
+  RECT rc;
+  int maxSize = 80;
+  if (_window && ::GetClientRect(_window, &rc))
+    maxSize = MyMax(maxSize, (MePreviewMode == 1 ? rc.bottom : rc.right) / 2);
+  MePreviewSize = MyMax(60, MyMin(size, maxSize));
+  MoveSubWindows();
 }
 
 void CApp::RefreshTitlePanel(unsigned panelIndex, bool always)

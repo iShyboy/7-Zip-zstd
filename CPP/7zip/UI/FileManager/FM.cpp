@@ -192,7 +192,20 @@ static bool g_PanelsInfoDefined = false;
 static bool g_WindowWasCreated = false;
 
 static int g_StartCaptureMousePos;
+static int g_StartCaptureMousePosY;
 static int g_StartCaptureSplitterPos;
+
+enum EMeDragSplitter
+{
+  kMeDrag_None,
+  kMeDrag_Panels,
+  kMeDrag_Sidebar,
+  kMeDrag_Preview
+};
+static EMeDragSplitter g_MeDragSplitter = kMeDrag_None;
+static int g_MeDragStartSize = 0;
+static RECT g_MeSidebarSplitter; // client rect of the sidebar divider
+static RECT g_MePreviewSplitter; // client rect of the preview divider
 
 CApp g_App;
 
@@ -1070,13 +1083,36 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     // case WM_MOVE: break;
     
     case WM_LBUTTONDOWN:
-      g_StartCaptureMousePos = LOWORD(lParam);
-      g_StartCaptureSplitterPos = g_Splitter.GetPos();
+    {
+      const int mx = (short)LOWORD(lParam);
+      const int my = (short)HIWORD(lParam);
+      POINT pt = { mx, my };
+      if (::PtInRect(&g_MeSidebarSplitter, pt))
+      {
+        g_MeDragSplitter = kMeDrag_Sidebar;
+        g_MeDragStartSize = g_App.MeSidebarWidth;
+      }
+      else if (::PtInRect(&g_MePreviewSplitter, pt))
+      {
+        g_MeDragSplitter = kMeDrag_Preview;
+        g_MeDragStartSize = g_App.MePreviewSize;
+      }
+      else
+      {
+        g_MeDragSplitter = kMeDrag_Panels;
+        g_StartCaptureSplitterPos = g_Splitter.GetPos();
+      }
+      g_StartCaptureMousePos = mx;
+      g_StartCaptureMousePosY = my;
       ::SetCapture(hWnd);
       break;
+    }
     
     case WM_LBUTTONUP:
     {
+      if (g_MeDragSplitter == kMeDrag_Sidebar || g_MeDragSplitter == kMeDrag_Preview)
+        g_App.SaveMeLayout();
+      g_MeDragSplitter = kMeDrag_None;
       ::ReleaseCapture();
       break;
     }
@@ -1085,9 +1121,42 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
       if ((wParam & MK_LBUTTON) != 0 && ::GetCapture() == hWnd)
       {
-        g_Splitter.SetPos(hWnd, g_StartCaptureSplitterPos +
-            (short)LOWORD(lParam) - g_StartCaptureMousePos);
+        const int mx = (short)LOWORD(lParam);
+        const int my = (short)HIWORD(lParam);
+        switch (g_MeDragSplitter)
+        {
+          case kMeDrag_Sidebar:
+            g_App.SetMeSidebarWidth(g_MeDragStartSize + mx - g_StartCaptureMousePos);
+            break;
+          case kMeDrag_Preview:
+            // dragging the divider towards the panels makes the preview smaller
+            g_App.SetMePreviewSize(g_MeDragStartSize -
+                (g_App.MePreviewMode == 1 ? my - g_StartCaptureMousePosY : mx - g_StartCaptureMousePos));
+            break;
+          default:
+            g_Splitter.SetPos(hWnd, g_StartCaptureSplitterPos + mx - g_StartCaptureMousePos);
+            break;
+        }
         g_App.MoveSubWindows();
+      }
+      break;
+    }
+
+    case WM_SETCURSOR:
+    {
+      POINT pt;
+      ::GetCursorPos(&pt);
+      ::ScreenToClient(hWnd, &pt);
+      if (::PtInRect(&g_MeSidebarSplitter, pt)
+          || (g_App.MePreviewMode == 2 && ::PtInRect(&g_MePreviewSplitter, pt)))
+      {
+        ::SetCursor(::LoadCursor(NULL, IDC_SIZEWE));
+        return TRUE;
+      }
+      if (g_App.MePreviewMode == 1 && ::PtInRect(&g_MePreviewSplitter, pt))
+      {
+        ::SetCursor(::LoadCursor(NULL, IDC_SIZENS));
+        return TRUE;
       }
       break;
     }
@@ -1230,31 +1299,73 @@ void CApp::MoveSubWindows()
   
   int ySize = MyMax((int)(rect.bottom - headerSize), 0);
 
-  // meZip: sidebar (folder tree + preview) at the left side
+  // meZip: resizable folder tree at the left side
+  ::SetRectEmpty(&g_MeSidebarSplitter);
+  ::SetRectEmpty(&g_MePreviewSplitter);
+
   int leftOffset = 0;
-  if (ShowSidebar && _sidebar.IsCreated() && xSize > kMeSidebarWidth * 2)
+  if (ShowSidebar && _sidebar.IsCreated() && xSize > MeSidebarWidth + 320)
   {
-    leftOffset = kMeSidebarWidth + 4;
-    _sidebar.Move(0, headerSize, kMeSidebarWidth, ySize);
+    _sidebar.Move(0, headerSize, MeSidebarWidth, ySize);
     _sidebar.Show(true);
+    ::SetRect(&g_MeSidebarSplitter, MeSidebarWidth, headerSize,
+        MeSidebarWidth + kSplitterWidth, headerSize + ySize);
+    leftOffset = MeSidebarWidth + kSplitterWidth;
   }
   else if (_sidebar.IsCreated())
     _sidebar.Show(false);
-  xSize -= leftOffset;
-  
+
+  int areaWidth = xSize - leftOffset;
+  int areaHeight = ySize;
+  int panelsWidth = areaWidth;
+  int panelsHeight = areaHeight;
+
+  /* The preview is only shown when a previewable item is selected. It takes
+     space from the panels: below them, or beside them on the right. */
+  const bool showPreview = MePreviewMode != 0 && _sidebar.GetPreviewWindow() != NULL
+      && _sidebar.HasPreviewBitmap() && areaWidth > 240 && areaHeight > 160;
+  if (showPreview)
+  {
+    if (MePreviewMode == 1) // below files
+    {
+      int ph = MyMax(60, MyMin(MePreviewSize, areaHeight - 100));
+      if (ph < areaHeight)
+      {
+        panelsHeight = areaHeight - ph - kSplitterWidth;
+        _sidebar.MovePreview(leftOffset, headerSize + panelsHeight + kSplitterWidth,
+            areaWidth, ph);
+        ::SetRect(&g_MePreviewSplitter, leftOffset, headerSize + panelsHeight,
+            leftOffset + areaWidth, headerSize + panelsHeight + kSplitterWidth);
+      }
+    }
+    else // beside files (right)
+    {
+      int pw = MyMax(80, MyMin(MePreviewSize, areaWidth - 200));
+      if (pw < areaWidth)
+      {
+        panelsWidth = areaWidth - pw - kSplitterWidth;
+        _sidebar.MovePreview(leftOffset + panelsWidth + kSplitterWidth, headerSize,
+            pw, areaHeight);
+        ::SetRect(&g_MePreviewSplitter, leftOffset + panelsWidth, headerSize,
+            leftOffset + panelsWidth + kSplitterWidth, headerSize + areaHeight);
+      }
+    }
+  }
+
+  if (IsRectEmpty(&g_MePreviewSplitter) && _sidebar.GetPreviewWindow())
+    _sidebar.ShowPreview(false);
+  else if (!IsRectEmpty(&g_MePreviewSplitter))
+    _sidebar.ShowPreview(true);
+
   if (NumPanels > 1)
   {
-    Panels[0].Move(leftOffset, headerSize, g_Splitter.GetPos(), ySize);
-    int xWidth1 = g_Splitter.GetPos() + kSplitterWidth;
-    Panels[1].Move(leftOffset + xWidth1, headerSize, xSize - xWidth1, ySize);
+    int splitPos = MyMin(g_Splitter.GetPos(), MyMax(panelsWidth - kPanelSizeMin, 0));
+    Panels[0].Move(leftOffset, headerSize, splitPos, panelsHeight);
+    int xWidth1 = splitPos + kSplitterWidth;
+    Panels[1].Move(leftOffset + xWidth1, headerSize, panelsWidth - xWidth1, panelsHeight);
   }
   else
   {
-    /*
-    int otherPanel = 1 - LastFocusedPanel;
-    if (PanelsCreated[otherPanel])
-      Panels[otherPanel].Move(0, headerSize, 0, ySize);
-    */
-    Panels[LastFocusedPanel].Move(leftOffset, headerSize, xSize, ySize);
+    Panels[LastFocusedPanel].Move(leftOffset, headerSize, panelsWidth, panelsHeight);
   }
 }

@@ -279,6 +279,7 @@ struct CCopyToOptions
   bool includeAltStreams;
   bool replaceAltStreamChars;
   bool showErrorMessages;
+  bool silent; // internal extraction: no progress dialog, no title/status refresh
 
   bool NeedRegistryZone;
   NExtract::NZoneIdMode::EEnum ZoneIdMode;
@@ -298,6 +299,7 @@ struct CCopyToOptions
       includeAltStreams(true),
       replaceAltStreamChars(false),
       showErrorMessages(false),
+      silent(false),
       NeedRegistryZone(true),
       ZoneIdMode(NExtract::NZoneIdMode::kNone),
       VirtFileSystemSpec(NULL)

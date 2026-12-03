@@ -371,6 +371,16 @@ Results:
 - Additional icons file types created by Mr4Mike4 [homepage](https://github.com/Mr4Mike4)
 - Dark mode support via darkmodelib (v0.64.0) by ozone10 [homepage](https://github.com/ozone10)
 
+File Manager: **Options -> Settings -> Color mode** offers `System` (default, follows Windows),
+`Light` and `Dark`. Toolbar icons, thumbnails and the sidebar use the colors of the active
+theme, so every part of the window follows the selected mode. A `7zDark.ini` file next to
+the executable overrides these settings with its own palette and mode.
+
+**View -> Preview** offers `Hidden`, `Below files` and `Beside files (right)`. The preview
+appears only when the selected item can be previewed, and it takes space from the file list.
+Drag the divider next to the folder tree to resize the sidebar, or the divider next to the
+preview to resize it. Widths and preview size are remembered between sessions.
+
 ## License and Redistribution
 
 - The same as the Mainline [7-Zip], which means most of the code is GNU LGPL v2.1-or-later

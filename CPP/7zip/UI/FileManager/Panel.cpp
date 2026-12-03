@@ -1255,7 +1255,7 @@ LRESULT CALLBACK CPanel::ListNotifySubclass(
               && realIndex != kParentIndex
               && pPanelData->_selectedStatusVector[realIndex])
           {
-            lplvcd->clrTextBk = dmlib::getHeaderHotBackgroundColor();
+            lplvcd->clrTextBk = dmlib::getHotBackgroundColor();
           }
 
           if (pPanelData->_markDeletedItems

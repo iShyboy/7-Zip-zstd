@@ -6,6 +6,10 @@
 
 #include "../../../Windows/Registry.h"
 
+#ifdef ZIP7_DARKMODE
+#include "../../../../DarkMode/lib/include/Darkmodelib.h"
+#endif
+
 #include "RegistryUtils.h"
 
 using namespace NWindows;
@@ -254,5 +258,19 @@ UInt32 Read_ClrMode()
   if (key.Open(HKEY_CURRENT_USER, kCUBasePath, KEY_READ) == ERROR_SUCCESS)
     key.GetValue_UInt32_IfOk(kClrMode, v);
   return v;
+}
+
+void Apply_ClrMode(UInt32 clrMode)
+{
+  UINT dmType;
+  if (clrMode == 0)
+    dmType = static_cast<UINT>(dmlib::DarkModeType::light);
+  else if (clrMode == 1)
+    dmType = static_cast<UINT>(dmlib::DarkModeType::dark);
+  else
+    dmType = static_cast<UINT>(dmlib::isDarkModeReg() ? dmlib::DarkModeType::dark : dmlib::DarkModeType::light);
+
+  dmlib::setDarkModeConfigEx(dmType);
+  dmlib::setDefaultColors(true);
 }
 #endif

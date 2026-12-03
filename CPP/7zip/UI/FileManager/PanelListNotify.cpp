@@ -17,6 +17,10 @@
 #include "Panel.h"
 #include "FormatUtils.h"
 
+#ifdef ZIP7_DARKMODE
+#include "../../../../DarkMode/lib/include/Darkmodelib.h"
+#endif
+
 using namespace NWindows;
 
 /* Unicode characters for space:
@@ -720,13 +724,25 @@ bool CPanel::OnCustomDraw(LPNMLVCUSTOMDRAW lplvcd, LRESULT &result)
     if (_mySelectMode)
     {
       if (realIndex != kParentIndex && _selectedStatusVector[realIndex])
-       lplvcd->clrTextBk = RGB(255, 192, 192);
+      {
+#ifdef ZIP7_DARKMODE
+        lplvcd->clrTextBk = dmlib::isEnabled() ? dmlib::getHotBackgroundColor() : RGB(255, 192, 192);
+#else
+        lplvcd->clrTextBk = RGB(255, 192, 192);
+#endif
+      }
     }
 
     if (_markDeletedItems && _thereAreDeletedItems)
     {
       if (IsItem_Deleted(realIndex))
+      {
+#ifdef ZIP7_DARKMODE
+        lplvcd->clrText = dmlib::isEnabled() ? dmlib::getLinkTextColor() : RGB(255, 0, 0);
+#else
         lplvcd->clrText = RGB(255, 0, 0);
+#endif
+      }
     }
     // lplvcd->clrText = RGB(0, 0, 0);
     // result = CDRF_NEWFONT;

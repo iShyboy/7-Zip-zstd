@@ -3,6 +3,7 @@
 #ifndef ZIP7_INC_ME_SIDEBAR_H
 #define ZIP7_INC_ME_SIDEBAR_H
 
+#include "../../../Common/MyBuffer.h"
 #include "../../../Common/MyCom.h"
 #include "../../../Common/MyString.h"
 #include "../../../Common/MyVector.h"
@@ -25,6 +26,7 @@ class CMeSidebar
   HWND _tree;
   HWND _preview;
   HBITMAP _bitmap;
+  CByteBuffer _previewBuf;
   bool _syncing;
   bool _inDestroy;
   UString _rootKey;
@@ -51,10 +53,14 @@ public:
   ~CMeSidebar() { Destroy(); }
 
   HWND GetWindow() const { return _wnd; }
+  HWND GetPreviewWindow() const { return _preview; }
+  bool HasPreviewBitmap() const { return _bitmap != NULL; }
   bool Create(HWND parent);
   void Destroy();
   void Move(int x, int y, int w, int h);
   void Show(bool show);
+  void MovePreview(int x, int y, int w, int h);
+  void ShowPreview(bool show);
   bool IsCreated() const { return _wnd != NULL; }
 
   /* called when current folder of focused panel could be changed */

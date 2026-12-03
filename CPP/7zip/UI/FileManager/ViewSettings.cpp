@@ -233,6 +233,49 @@ void SaveMeSidebar(bool show)
   SaveUi32Val(kMeSidebar, show ? 1 : 0);
 }
 
+static const TCHAR * const kMePreviewMode = TEXT("MePreviewMode");
+static const TCHAR * const kMeSidebarWidth = TEXT("MeSidebarWidth");
+static const TCHAR * const kMePreviewSize = TEXT("MePreviewSize");
+
+static UInt32 ReadUi32ValOrDefault(const TCHAR *name, UInt32 defaultValue)
+{
+  UInt32 v;
+  return ReadUi32Val(name, v) ? v : defaultValue;
+}
+
+UInt32 ReadMePreviewMode()
+{
+  UInt32 mode = ReadUi32ValOrDefault(kMePreviewMode, 1);
+  return mode <= 2 ? mode : 1;
+}
+
+void SaveMePreviewMode(UInt32 mode)
+{
+  SaveUi32Val(kMePreviewMode, mode);
+}
+
+UInt32 ReadMeSidebarWidth()
+{
+  const UInt32 width = ReadUi32ValOrDefault(kMeSidebarWidth, 230);
+  return width >= 120 && width <= 800 ? width : 230;
+}
+
+void SaveMeSidebarWidth(UInt32 width)
+{
+  SaveUi32Val(kMeSidebarWidth, width);
+}
+
+UInt32 ReadMePreviewSize()
+{
+  const UInt32 size = ReadUi32ValOrDefault(kMePreviewSize, 180);
+  return size >= 60 && size <= 1200 ? size : 180;
+}
+
+void SaveMePreviewSize(UInt32 size)
+{
+  SaveUi32Val(kMePreviewSize, size);
+}
+
 UInt32 ReadToolbarsMask()
 {
   UInt32 mask;

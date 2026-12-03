@@ -170,20 +170,31 @@ void MeGdiplus_Shutdown()
 bool MeIsDarkUi()
 {
 #ifdef ZIP7_DARKMODE
-  return dmlib::isEnabled();
+  return dmlib::isEnabled() && dmlib::isThemeDark();
 #else
   return false;
 #endif
 }
 
+/* The colors of all meZip-drawn parts (toolbar icons, thumbnails, sidebar) come
+   from the active theme, so they follow System / Light / Dark together with the
+   controls themed by dmlib. */
 COLORREF MeGetTextColor()
 {
-  return MeIsDarkUi() ? RGB(0xE6, 0xE6, 0xE6) : ::GetSysColor(COLOR_BTNTEXT);
+#ifdef ZIP7_DARKMODE
+  if (dmlib::isEnabled())
+    return dmlib::getViewTextColor();
+#endif
+  return ::GetSysColor(COLOR_WINDOWTEXT);
 }
 
 COLORREF MeGetBackColor()
 {
-  return MeIsDarkUi() ? RGB(0x20, 0x20, 0x20) : ::GetSysColor(COLOR_WINDOW);
+#ifdef ZIP7_DARKMODE
+  if (dmlib::isEnabled())
+    return dmlib::getViewBackgroundColor();
+#endif
+  return ::GetSysColor(COLOR_WINDOW);
 }
 
 // ---------------------------------------------------------------- icons

@@ -110,7 +110,13 @@ BEGIN
     MENUITEM "&Details\tCtrl+4",            IDM_VIEW_DETAILS, MY_MFS_CHECKED
     MENUITEM "&Thumbnails\tCtrl+5",         IDM_VIEW_THUMBNAILS
     MY_MENUITEM_SEPARATOR
-    MENUITEM "&Sidebar (folders, preview)", IDM_VIEW_SIDEBAR
+    MENUITEM "&Sidebar (folders)",        IDM_VIEW_SIDEBAR
+    POPUP "Preview" MY_MENUITEM_ID(IDM_ME_PREVIEW_POPUP)
+    BEGIN
+      MENUITEM "&Hidden",                 IDM_ME_PREVIEW_NONE
+      MENUITEM "&Below files",            IDM_ME_PREVIEW_BOTTOM
+      MENUITEM "&Beside files (right)",   IDM_ME_PREVIEW_RIGHT
+    END
     MY_MENUITEM_SEPARATOR
     MENUITEM "Name\tCtrl+F3",               IDM_VIEW_ARANGE_BY_NAME
     MENUITEM "Type\tCtrl+F4",               IDM_VIEW_ARANGE_BY_TYPE

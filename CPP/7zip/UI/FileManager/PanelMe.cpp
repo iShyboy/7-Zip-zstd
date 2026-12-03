@@ -251,6 +251,7 @@ bool CPanel::MeGetItemImageData(unsigned index, UInt64 maxSize, CByteBuffer &buf
   options.streamMode = true;
   options.includeAltStreams = false;
   options.replaceAltStreamChars = false;
+  options.silent = true;
   options.NeedRegistryZone = false;
   options.ZoneIdMode = NExtract::NZoneIdMode::kNone;
   options.VirtFileSystemSpec = virtSpec;
@@ -523,6 +524,7 @@ void CPanel::MeThumbs_ExtractBatch()
 
   CCopyToOptions options;
   options.includeAltStreams = false;
+  options.silent = true;
   options.NeedRegistryZone = false;
   options.ZoneIdMode = NExtract::NZoneIdMode::kNone;
   options.folder = fs2us(_meThumbTempDir);

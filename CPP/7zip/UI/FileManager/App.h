@@ -90,6 +90,12 @@ public:
   NWindows::NControl::CToolBar _toolBar;
   CMeSidebar _sidebar;
   bool ShowSidebar;
+  UInt32 MePreviewMode; // 0 = hidden, 1 = below files, 2 = beside files (right)
+  int MeSidebarWidth;
+  int MePreviewSize;    // height for "below", width for "beside"
+#ifdef ZIP7_DARKMODE
+  bool _meThemeDarkApplied; // theme used by the parts drawn by meZip itself
+#endif
 
   CDropTarget *_dropTargetSpec;
   CMyComPtr<IDropTarget> _dropTarget;
@@ -103,7 +109,13 @@ public:
     AutoRefresh_Mode(true),
     NumPanels(2),
     LastFocusedPanel(0),
-    ShowSidebar(true)
+    ShowSidebar(true),
+    MePreviewMode(1),
+    MeSidebarWidth(kMeSidebarWidth),
+    MePreviewSize(180)
+    #ifdef ZIP7_DARKMODE
+    , _meThemeDarkApplied(false)
+    #endif
   {
     SetPanels_AutoRefresh_Mode();
   }
@@ -317,9 +329,13 @@ public:
   void ShowToolbarDropdown(int commandID, const RECT &rcButton);
   void ShowToolbarDropdownForCommand(int commandID);
   void SwitchSidebar();
+  void SwitchPreviewMode(UInt32 mode);
+  void SetMeSidebarWidth(int width);
+  void SetMePreviewSize(int size);
+  void SaveMeLayout();
   void OnThemeChanged();
   void OnSystemThemeChanged();
-  void OnFocusedItemChanged() { if (ShowSidebar) _sidebar.OnItemChanged(); }
+  void OnFocusedItemChanged() { if (_sidebar.IsCreated()) _sidebar.OnItemChanged(); }
 
   UString PrevTitle;
   void RefreshTitle(bool always = false);

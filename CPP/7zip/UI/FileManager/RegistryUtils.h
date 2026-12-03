@@ -61,6 +61,10 @@ bool Read_ShowDeleted();
 #ifdef ZIP7_DARKMODE
 void Save_ClrMode(UInt32 clrMode);
 UInt32 Read_ClrMode();
+
+/* Applies the color mode to the theme library (0 = Light, 1 = Dark, 2 = System).
+   System resolves to Light/Dark using the current Windows color scheme. */
+void Apply_ClrMode(UInt32 clrMode);
 #endif
 
 #endif

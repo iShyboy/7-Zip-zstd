@@ -263,6 +263,10 @@ public:
     _dialogCreatedEvent.Lock();
   }
 
+  /* For operations that run without a progress dialog: callbacks that call
+     WaitCreating() must not block forever. */
+  void MarkCreatedForSilentMode() { _dialogCreatedEvent.Set(); }
+
   INT_PTR Create(const UString &title, NWindows::CThread &thread, HWND wndParent = NULL);
 
 

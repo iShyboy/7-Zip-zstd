@@ -36,6 +36,16 @@ public:
   // HRESULT Result2;
 
   void ShowFinalResults(HWND hwnd);
+
+  /* Runs the extraction on the calling thread without the modal progress dialog.
+     Used for internal preview / thumbnail extraction. */
+  HRESULT RunSilent()
+  {
+    MarkCreatedForSilentMode();
+    try { Result = ProcessVirt(); }
+    catch (...) { Result = E_FAIL; }
+    return Result;
+  }
   
   CPanelCopyThread():
     ResultsWereShown(false),
@@ -295,11 +305,13 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options,
       title = LangString(titleID);
   }
 
-  const UString progressWindowTitle ("meZip"); // LangString(IDS_APP_TITLE);
-  
-  extracter.MainWindow = GetParent();
-  extracter.MainTitle = progressWindowTitle;
-  extracter.MainAddTitle = title + L' ';
+  if (!options.silent)
+  {
+    const UString progressWindowTitle ("meZip"); // LangString(IDS_APP_TITLE);
+    extracter.MainWindow = GetParent();
+    extracter.MainTitle = progressWindowTitle;
+    extracter.MainAddTitle = title + L' ';
+  }
     
   extracter.ExtractCallbackSpec->OverwriteMode = NExtract::NOverwriteMode::kAsk;
   extracter.ExtractCallbackSpec->Init();
@@ -314,26 +326,32 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options,
   extracter.ExtractCallbackSpec->PasswordIsDefined = usePassword;
   extracter.ExtractCallbackSpec->Password = password;
   
-  RINOK(extracter.Create(title, GetParent()))
-  
-
-  if (messages)
-    *messages = extracter.Sync.Messages;
-
-  // res = extracter.Result2;
-  res = extracter.Result;
+  if (options.silent)
+  {
+    // No progress dialog and no title/status refresh: an internal extraction
+    // must not re-arm the image preview timer (preview -> CopyTo -> SyncTree loop).
+    res = extracter.RunSilent();
+    if (messages)
+      *messages = extracter.Sync.Messages;
+  }
+  else
+  {
+    RINOK(extracter.Create(title, GetParent()))
+    if (messages)
+      *messages = extracter.Sync.Messages;
+    res = extracter.Result;
+    extracter.ShowFinalResults(_window);
+  }
 
   if (res == S_OK && extracter.ExtractCallbackSpec->IsOK())
   {
     usePassword = extracter.ExtractCallbackSpec->PasswordIsDefined;
     password = extracter.ExtractCallbackSpec->Password;
   }
-
-  extracter.ShowFinalResults(_window);
-
   }
-  
-  RefreshTitleAlways();
+
+  if (!options.silent)
+    RefreshTitleAlways();
   return res;
 }
 

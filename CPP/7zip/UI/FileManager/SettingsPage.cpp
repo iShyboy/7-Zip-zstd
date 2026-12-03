@@ -390,29 +390,7 @@ LONG CSettingsPage::OnApply()
       _curClrMode = (sel >= 0 && sel < 3) ? k_ClrModeFromComboIndex[sel] : 2;
     }
     Save_ClrMode((UInt32)_curClrMode);
-    switch (_curClrMode)
-    {
-      case 0:
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
-        break;
-      }
-
-      case 2:
-      {
-        dmlib::setDarkModeConfig();
-        break;
-      }
-
-      //case 1:
-      default:
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::dark));
-        break;
-      }
-    }
-
-    dmlib::setDefaultColors(true);
+    Apply_ClrMode((UInt32)_curClrMode);
 
     HWND hOption = GetParent();
     dmlib::setChildCtrlsTheme(hOption);
