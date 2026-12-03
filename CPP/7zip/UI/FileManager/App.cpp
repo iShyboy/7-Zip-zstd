@@ -1196,7 +1196,7 @@ void CApp::SetMeSidebarWidth(int width)
   RECT rc;
   int maxWidth = 200;
   if (_window && ::GetClientRect(_window, &rc))
-    maxWidth = MyMax(maxWidth, rc.right - 320);
+    maxWidth = MyMax(maxWidth, (int)(rc.right - 320));
   MeSidebarWidth = MyMax(120, MyMin(width, maxWidth));
   MoveSubWindows();
 }
@@ -1206,7 +1206,7 @@ void CApp::SetMePreviewSize(int size)
   RECT rc;
   int maxSize = 80;
   if (_window && ::GetClientRect(_window, &rc))
-    maxSize = MyMax(maxSize, (MePreviewMode == 1 ? rc.bottom : rc.right) / 2);
+    maxSize = MyMax(maxSize, (int)((MePreviewMode == 1 ? rc.bottom : rc.right) / 2));
   MePreviewSize = MyMax(60, MyMin(size, maxSize));
   MoveSubWindows();
 }

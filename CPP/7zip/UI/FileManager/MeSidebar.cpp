@@ -81,12 +81,12 @@ LRESULT CALLBACK CMeSidebar::PreviewProc_Thunk(HWND h, UINT m, WPARAM w, LPARAM 
       {
         RECT rc;
         ::GetClientRect(h, &rc);
-        const int w = rc.right - 8;
-        const int h = rc.bottom - 8;
-        if (w > 8 && h > 8)
+        const int boxW = (int)(rc.right - 8);
+        const int boxH = (int)(rc.bottom - 8);
+        if (boxW > 8 && boxH > 8)
         {
           HBITMAP bmp = MeDecodeImageToBox(self->_previewBuf, self->_previewBuf.Size(),
-              w, h, MeGetBackColor(), false);
+              boxW, boxH, MeGetBackColor(), false);
           if (bmp)
             self->SetPreviewBitmap(bmp);
         }
@@ -570,9 +570,9 @@ void CMeSidebar::UpdatePreview()
       {
         RECT rc;
         ::GetClientRect(_preview, &rc);
-        const int w = MyMax(rc.right - 8, 120);
-        const int h = MyMax(rc.bottom - 8, 120);
-        bmp = MeDecodeImageToBox(buf, buf.Size(), w, h, MeGetBackColor(), false);
+        const int boxW = MyMax((int)(rc.right - 8), 120);
+        const int boxH = MyMax((int)(rc.bottom - 8), 120);
+        bmp = MeDecodeImageToBox(buf, buf.Size(), boxW, boxH, MeGetBackColor(), false);
         if (bmp)
           _previewBuf = buf; // keep data to re-render after resize
       }
