@@ -721,6 +721,18 @@ bool CPanel::OnCustomDraw(LPNMLVCUSTOMDRAW lplvcd, LRESULT &result)
     */
     const unsigned realIndex = (unsigned)lplvcd->nmcd.lItemlParam;
     lplvcd->clrTextBk = _listView.GetBkColor();
+#ifdef ZIP7_DARKMODE
+    /* Windows paints selection with COLOR_HIGHLIGHT (accent blue), which does
+       not follow the theme palette. Use the theme highlight explicitly. */
+    if (dmlib::isEnabled() && (lplvcd->nmcd.uItemState & CDIS_SELECTED) != 0)
+    {
+      const COLORREF hi = dmlib::getHighlightColor();
+      lplvcd->clrTextBk = hi;
+      lplvcd->clrText = dmlib::isColorDark(hi) ? RGB(0xFF, 0xFF, 0xFF) : RGB(0, 0, 0);
+      result = CDRF_NEWFONT | CDRF_NOTIFYITEMDRAW;
+      return true;
+    }
+#endif
     if (_mySelectMode)
     {
       if (realIndex != kParentIndex && _selectedStatusVector[realIndex])

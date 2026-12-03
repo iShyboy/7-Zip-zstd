@@ -272,5 +272,17 @@ void Apply_ClrMode(UInt32 clrMode)
 
   dmlib::setDarkModeConfigEx(dmType);
   dmlib::setDefaultColors(true);
+
+  /* Align the dialog/window background with the file view. dmlib's defaults
+     give dialogs a different shade than the file list, which is noticeable
+     when several windows are visible at once. */
+  if (dmlib::isEnabled())
+  {
+    const COLORREF bg = dmlib::getViewBackgroundColor();
+    dmlib::setBackgroundColor(bg);
+    dmlib::setDlgBackgroundColor(bg);
+    dmlib::updateThemeBrushesAndPens();
+    dmlib::setSysColor(COLOR_WINDOW, bg);
+  }
 }
 #endif

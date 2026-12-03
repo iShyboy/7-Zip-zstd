@@ -968,6 +968,7 @@ public:
   void MeCreateViewBar();
   void MeUpdateViewBar();
   void MeLoadViewBarImages();
+  void MeEnsureViewBarImages();
   void MeRefreshTheme();
   void MeLayoutViewBar(int xSize, int y, int h);
   void MeAfterRefresh();

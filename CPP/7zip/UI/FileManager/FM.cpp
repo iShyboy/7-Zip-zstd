@@ -1131,7 +1131,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
           case kMeDrag_Preview:
             // dragging the divider towards the panels makes the preview smaller
             g_App.SetMePreviewSize(g_MeDragStartSize -
-                (g_App.MePreviewMode == 1 ? my - g_StartCaptureMousePosY : mx - g_StartCaptureMousePos));
+                (g_App.MePreviewMode == 2 ? mx - g_StartCaptureMousePos : my - g_StartCaptureMousePosY));
             break;
           default:
             g_Splitter.SetPos(hWnd, g_StartCaptureSplitterPos + mx - g_StartCaptureMousePos);
@@ -1153,7 +1153,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         ::SetCursor(::LoadCursor(NULL, IDC_SIZEWE));
         return TRUE;
       }
-      if (g_App.MePreviewMode == 1 && ::PtInRect(&g_MePreviewSplitter, pt))
+      if (g_App.MePreviewMode != 2 && ::PtInRect(&g_MePreviewSplitter, pt))
       {
         ::SetCursor(::LoadCursor(NULL, IDC_SIZENS));
         return TRUE;
@@ -1321,10 +1321,24 @@ void CApp::MoveSubWindows()
   int panelsHeight = areaHeight;
 
   /* The preview is only shown when a previewable item is selected. It takes
-     space from the panels: below them, or beside them on the right. */
+     space from the panels, from the sidebar, or stays hidden. */
   const bool showPreview = MePreviewMode != 0 && _sidebar.GetPreviewWindow() != NULL
       && _sidebar.HasPreviewBitmap() && areaWidth > 240 && areaHeight > 160;
-  if (showPreview)
+  if (showPreview && MePreviewMode == 3)
+  {
+    // Bandizip style: preview docked at the bottom of the folder tree
+    const int ph = MyMax(60, MyMin(MePreviewSize, ySize - 100));
+    _sidebar.LayoutSidebarPreview(ph);
+    ::SetRect(&g_MePreviewSplitter, 0, headerSize + ySize - ph,
+        MeSidebarWidth, headerSize + ySize - ph + kSplitterWidth);
+  }
+  else
+  {
+    if (_sidebar.IsPreviewInSidebar())
+      _sidebar.LayoutSidebarPreview(0);
+  }
+
+  if (showPreview && MePreviewMode != 3)
   {
     if (MePreviewMode == 1) // below files
     {
@@ -1352,7 +1366,9 @@ void CApp::MoveSubWindows()
     }
   }
 
-  if (IsRectEmpty(&g_MePreviewSplitter) && _sidebar.GetPreviewWindow())
+  if (_sidebar.IsPreviewInSidebar())
+    _sidebar.ShowPreview(showPreview);
+  else if (IsRectEmpty(&g_MePreviewSplitter) && _sidebar.GetPreviewWindow())
     _sidebar.ShowPreview(false);
   else if (!IsRectEmpty(&g_MePreviewSplitter))
     _sidebar.ShowPreview(true);

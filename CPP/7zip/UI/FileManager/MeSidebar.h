@@ -27,6 +27,8 @@ class CMeSidebar
   HWND _preview;
   HBITMAP _bitmap;
   CByteBuffer _previewBuf;
+  bool _previewInSidebar;
+  int _sidebarPreviewHeight;
   bool _syncing;
   bool _inDestroy;
   UString _rootKey;
@@ -49,6 +51,7 @@ public:
   static LRESULT CALLBACK SidebarProc_Thunk(HWND, UINT, WPARAM, LPARAM);
   static LRESULT CALLBACK PreviewProc_Thunk(HWND, UINT, WPARAM, LPARAM);
   CMeSidebar(): _wnd(NULL), _tree(NULL), _preview(NULL), _bitmap(NULL),
+      _previewInSidebar(false), _sidebarPreviewHeight(0),
       _syncing(false), _inDestroy(false) {}
   ~CMeSidebar() { Destroy(); }
 
@@ -61,6 +64,10 @@ public:
   void Show(bool show);
   void MovePreview(int x, int y, int w, int h);
   void ShowPreview(bool show);
+  /* docks the preview inside the sidebar (Bandizip style) or in the main window */
+  void SetPreviewInSidebar(bool inSidebar);
+  void LayoutSidebarPreview(int height);
+  bool IsPreviewInSidebar() const { return _previewInSidebar; }
   bool IsCreated() const { return _wnd != NULL; }
 
   /* called when current folder of focused panel could be changed */

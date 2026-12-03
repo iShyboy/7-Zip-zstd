@@ -27,7 +27,14 @@ static NSynchronization::CCriticalSection g_CriticalSection;
 bool LangOpen(CLang &lang, CFSTR fileName);
 bool LangOpen(CLang &lang, CFSTR fileName)
 {
-  return lang.Open(fileName, "meZip");
+  /* Translations are still shipped from the 7-Zip project and identify
+     themselves as "7-Zip" (or "7-Zip zstd") in line 0. Accept those files,
+     as well as files renamed for meZip. */
+  static const char * const kLangIds[] = { "meZip", "7-Zip", "7-Zip zstd" };
+  for (unsigned i = 0; i < Z7_ARRAY_SIZE(kLangIds); i++)
+    if (lang.Open(fileName, kLangIds[i]))
+      return true;
+  return false;
 }
 
 FString GetLangDirPrefix()

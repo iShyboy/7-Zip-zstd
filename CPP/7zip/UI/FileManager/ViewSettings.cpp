@@ -246,7 +246,7 @@ static UInt32 ReadUi32ValOrDefault(const TCHAR *name, UInt32 defaultValue)
 UInt32 ReadMePreviewMode()
 {
   UInt32 mode = ReadUi32ValOrDefault(kMePreviewMode, 1);
-  return mode <= 2 ? mode : 1;
+  return mode <= 3 ? mode : 1;
 }
 
 void SaveMePreviewMode(UInt32 mode)

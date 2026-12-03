@@ -431,7 +431,7 @@ void OnMenuActivating(HWND /* hWnd */, HMENU hMenu, int position)
     menu.CheckItemByID(IDM_VIEW_FLAT_VIEW, g_App.GetFlatMode());
     menu.CheckItemByID(IDM_VIEW_ARCHIVE_TOOLBAR, g_App.ShowArchiveToolbar);
     menu.CheckItemByID(IDM_VIEW_SIDEBAR, g_App.ShowSidebar);
-    menu.CheckRadioItem(IDM_ME_PREVIEW_NONE, IDM_ME_PREVIEW_RIGHT,
+    menu.CheckRadioItem(IDM_ME_PREVIEW_NONE, IDM_ME_PREVIEW_SIDEBAR,
         IDM_ME_PREVIEW_NONE + g_App.MePreviewMode, MF_BYCOMMAND);
     menu.CheckItemByID(IDM_VIEW_STANDARD_TOOLBAR, g_App.ShowStandardToolbar);
     menu.CheckItemByID(IDM_VIEW_TOOLBARS_LARGE_BUTTONS, g_App.LargeButtons);
@@ -917,6 +917,7 @@ bool OnMenuCommand(HWND hWnd, unsigned id)
     case IDM_ME_PREVIEW_NONE:   g_App.SwitchPreviewMode(0); break;
     case IDM_ME_PREVIEW_BOTTOM: g_App.SwitchPreviewMode(1); break;
     case IDM_ME_PREVIEW_RIGHT:  g_App.SwitchPreviewMode(2); break;
+    case IDM_ME_PREVIEW_SIDEBAR: g_App.SwitchPreviewMode(3); break;
 
     case IDM_VIEW_TOOLBARS_SHOW_BUTTONS_TEXT: g_App.SwitchButtonsLables(); break;
     case IDM_VIEW_TOOLBARS_LARGE_BUTTONS:     g_App.SwitchLargeButtons(); break;

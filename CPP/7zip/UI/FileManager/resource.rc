@@ -116,6 +116,7 @@ BEGIN
       MENUITEM "&Hidden",                 IDM_ME_PREVIEW_NONE
       MENUITEM "&Below files",            IDM_ME_PREVIEW_BOTTOM
       MENUITEM "&Beside files (right)",   IDM_ME_PREVIEW_RIGHT
+      MENUITEM "In &sidebar",             IDM_ME_PREVIEW_SIDEBAR
     END
     MY_MENUITEM_SEPARATOR
     MENUITEM "Name\tCtrl+F3",               IDM_VIEW_ARANGE_BY_NAME

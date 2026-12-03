@@ -684,15 +684,29 @@ void CPanel::MeUpdateViewBar()
   ::SendMessage((HWND)_meViewBar, TB_CHECKBUTTON, 2, MAKELONG(thumbs ? TRUE : FALSE, 0));
 }
 
+void CPanel::MeEnsureViewBarImages()
+{
+  if (!_meViewBar)
+    return;
+  /* Layout changes can leave the view toolbar with an empty image list.
+     Restore it lazily, without recreating it on every resize. */
+  if ((HIMAGELIST)_meViewImages && ImageList_GetImageCount(_meViewImages) == 2)
+    return;
+  MeLoadViewBarImages();
+}
+
 void CPanel::MeLayoutViewBar(int xSize, int y, int h)
 {
   if (!_meViewBar)
     return;
+  MeEnsureViewBarImages();
   const int sizes[5] = { 220, 320, 420, xSize - kMeViewBarWidth - 8 > 440 ? xSize - kMeViewBarWidth - 8 : 440, -1 };
   _statusBar.SetParts(5, sizes);
   const int x = xSize - kMeViewBarWidth - 4;
   _meViewBar.Move(x > 0 ? x : 0, y + (h > 24 ? (h - 24) / 2 : 0), kMeViewBarWidth, h > 24 ? 24 : h);
   ::SetWindowPos((HWND)_meViewBar, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+  // force a repaint: the icons can stay blank after a layout-only refresh
+  ::InvalidateRect((HWND)_meViewBar, NULL, TRUE);
 }
 
 void CPanel::MeLoadViewBarImages()

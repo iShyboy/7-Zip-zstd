@@ -356,6 +356,7 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
   /* Always create the sidebar: it also owns the preview window, which can be
      docked below / beside the files even when the folder tree is hidden. */
   _sidebar.Create(_window);
+  _sidebar.SetPreviewInSidebar(MePreviewMode == 3);
 
   unsigned i;
   for (i = 0; i < kNumPanelsMax; i++)
@@ -1178,10 +1179,11 @@ void CApp::SwitchSidebar()
 
 void CApp::SwitchPreviewMode(UInt32 mode)
 {
-  if (mode > 2)
+  if (mode > 3)
     mode = 0;
   MePreviewMode = mode;
   SaveMePreviewMode(mode);
+  _sidebar.SetPreviewInSidebar(mode == 3);
   MoveSubWindows();
 }
 

@@ -193,7 +193,8 @@ void CMeSidebar::Destroy()
   }
   if (_preview)
   {
-    ::DestroyWindow(_preview);
+    if (::IsWindow(_preview))
+      ::DestroyWindow(_preview);
     _preview = NULL;
   }
   if (_bitmap)
@@ -253,13 +254,41 @@ void CMeSidebar::ShowPreview(bool show)
     ::ShowWindow(_preview, show ? SW_SHOW : SW_HIDE);
 }
 
+void CMeSidebar::SetPreviewInSidebar(bool inSidebar)
+{
+  _previewInSidebar = inSidebar;
+  _sidebarPreviewHeight = 0;
+  if (_wnd && _preview && ::IsWindow(_preview))
+  {
+    const HWND newParent = inSidebar ? _wnd : ::GetParent(_wnd);
+    if (::GetParent(_preview) != newParent)
+      ::SetParent(_preview, newParent);
+  }
+  Layout();
+}
+
+void CMeSidebar::LayoutSidebarPreview(int height)
+{
+  if (!_previewInSidebar)
+    return;
+  _sidebarPreviewHeight = height;
+  Layout();
+}
+
 void CMeSidebar::Layout()
 {
   if (!_wnd || !_tree)
     return;
   RECT rc;
   ::GetClientRect(_wnd, &rc);
-  ::MoveWindow(_tree, 0, 0, rc.right, rc.bottom, TRUE);
+  int ph = 0;
+  if (_previewInSidebar && _sidebarPreviewHeight > 0)
+    ph = MyMin(_sidebarPreviewHeight, (int)(rc.bottom - 80));
+  if (ph < 0)
+    ph = 0;
+  ::MoveWindow(_tree, 0, 0, rc.right, rc.bottom - ph, TRUE);
+  if (_previewInSidebar && ph > 0 && _preview && ::IsWindow(_preview))
+    ::MoveWindow(_preview, 0, rc.bottom - ph, rc.right, ph, TRUE);
 }
 
 // ----------------------------------------------------------------- tree
@@ -614,6 +643,26 @@ LRESULT CMeSidebar::OnMessage(UINT message, WPARAM wParam, LPARAM lParam)
       LPNMHDR hdr = (LPNMHDR)lParam;
       if (hdr->hwndFrom != _tree)
         break;
+      if (hdr->code == NM_CUSTOMDRAW)
+      {
+#ifdef ZIP7_DARKMODE
+        if (dmlib::isEnabled())
+        {
+          LPNMTVCUSTOMDRAW cd = (LPNMTVCUSTOMDRAW)lParam;
+          if (cd->nmcd.dwDrawStage == CDDS_PREPAINT)
+            return CDRF_NOTIFYITEMDRAW;
+          if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT
+              && (cd->nmcd.uItemState & CDIS_SELECTED) != 0)
+          {
+            const COLORREF hi = dmlib::getHighlightColor();
+            cd->clrTextBk = hi;
+            cd->clrText = dmlib::isColorDark(hi) ? RGB(0xFF, 0xFF, 0xFF) : RGB(0, 0, 0);
+            return CDRF_NEWFONT;
+          }
+        }
+#endif
+        return 0;
+      }
       if (hdr->code == TVN_ITEMEXPANDINGW || hdr->code == TVN_ITEMEXPANDINGA)
       {
         LPNMTREEVIEWW nm = (LPNMTREEVIEWW)lParam;

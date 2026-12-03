@@ -90,7 +90,7 @@ public:
   NWindows::NControl::CToolBar _toolBar;
   CMeSidebar _sidebar;
   bool ShowSidebar;
-  UInt32 MePreviewMode; // 0 = hidden, 1 = below files, 2 = beside files (right)
+  UInt32 MePreviewMode; // 0 = hidden, 1 = below files, 2 = beside files, 3 = in sidebar
   int MeSidebarWidth;
   int MePreviewSize;    // height for "below", width for "beside"
 #ifdef ZIP7_DARKMODE
