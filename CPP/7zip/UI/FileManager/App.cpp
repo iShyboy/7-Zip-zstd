@@ -18,6 +18,7 @@
 */
 
 #include "App.h"
+#include "MeUi.h"
 #include "CopyDialog.h"
 #include "ExtractCallback.h"
 #include "FormatUtils.h"
@@ -68,6 +69,7 @@ void CPanelCallbackImp::PanelWasFocused() { _app->SetFocusedPanel(_index); _app-
 void CPanelCallbackImp::DragBegin() { _app->DragBegin(_index); }
 void CPanelCallbackImp::DragEnd() { _app->DragEnd(); }
 void CPanelCallbackImp::RefreshTitle(bool always) { _app->RefreshTitlePanel(_index, always); }
+void CPanelCallbackImp::OnFocusedItemChanged() { _app->OnFocusedItemChanged(); }
 
 void CApp::ReloadLangItems()
 {
@@ -114,29 +116,7 @@ void CApp::SetListSettings()
   }
 #ifdef ZIP7_DARKMODE
   if (!dmlib::doesConfigFileExist())
-  {
-    switch (Read_ClrMode())
-    {
-      case 0:
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
-        break;
-      }
-
-      case 2:
-      {
-        dmlib::setDarkModeConfig();
-        break;
-      }
-
-      //case 1:
-      default:
-      {
-        return;
-      }
-    }
-    dmlib::setDefaultColors(false);
-  }
+    Apply_ClrMode(Read_ClrMode());
 #endif
 }
 
@@ -200,8 +180,6 @@ static void CreateToolbar(HWND parent,
       | TBSTYLE_FLAT
       | TBSTYLE_TOOLTIPS
       | TBSTYLE_WRAPABLE
-      // | TBSTYLE_AUTOSIZE
-      // | CCS_NORESIZE
       #ifdef UNDER_CE
       | CCS_NODIVIDER
       | CCS_NOPARENTALIGN
@@ -212,10 +190,8 @@ static void CreateToolbar(HWND parent,
   // backward compatibility.
   toolBar.ButtonStructSize();
 
-  imageList.Create(
-      largeButtons ? 48: 24,
-      largeButtons ? 36: 24,
-      ILC_MASK | ILC_COLOR32, 0, 0);
+  const int size = largeButtons ? 32 : 20;
+  imageList.Create(size, size, ILC_COLOR32, 0, 16);
   toolBar.SetImageList(0, imageList);
 }
 
@@ -223,26 +199,27 @@ static void CreateToolbar(HWND parent,
 struct CButtonInfo
 {
   int CommandID;
-  UINT BitmapResID;
-  UINT Bitmap2ResID;
+  EMeIcon Icon;
   UINT StringResID;
+  bool Dropdown;
 
   UString GetText() const { return LangString(StringResID); }
 };
 
 static const CButtonInfo g_StandardButtons[] =
 {
-  { IDM_COPY_TO,    IDB_COPY,   IDB_COPY2,   IDS_BUTTON_COPY },
-  { IDM_MOVE_TO,    IDB_MOVE,   IDB_MOVE2,   IDS_BUTTON_MOVE },
-  { IDM_DELETE,     IDB_DELETE, IDB_DELETE2, IDS_BUTTON_DELETE } ,
-  { IDM_PROPERTIES, IDB_INFO,   IDB_INFO2,   IDS_BUTTON_INFO }
+  { kMenuCmdID_Toolbar_Columns,  kMeIcon_Columns,  IDS_ME_COLUMNS,  false },
+  { kMenuCmdID_Toolbar_CodePage, kMeIcon_CodePage, IDS_ME_CODEPAGE, true }
 };
 
 static const CButtonInfo g_ArchiveButtons[] =
 {
-  { kMenuCmdID_Toolbar_Add,     IDB_ADD,     IDB_ADD2,     IDS_ADD },
-  { kMenuCmdID_Toolbar_Extract, IDB_EXTRACT, IDB_EXTRACT2, IDS_EXTRACT },
-  { kMenuCmdID_Toolbar_Test,    IDB_TEST,    IDB_TEST2,    IDS_TEST }
+  { kMenuCmdID_Toolbar_Open,    kMeIcon_Open,    IDS_ME_OPEN,       false },
+  { kMenuCmdID_Toolbar_Extract, kMeIcon_Extract, IDS_EXTRACT,       true },
+  { kMenuCmdID_Toolbar_New,     kMeIcon_New,     IDS_ME_NEW,        false },
+  { kMenuCmdID_Toolbar_Add,     kMeIcon_Add,     IDS_ADD,           false },
+  { kMenuCmdID_Toolbar_Delete,  kMeIcon_Delete,  IDS_BUTTON_DELETE, false },
+  { kMenuCmdID_Toolbar_Test,    kMeIcon_Test,    IDS_TEST,          false }
 };
 
 static bool SetButtonText(int commandID, const CButtonInfo *buttons, unsigned numButtons, UString &s)
@@ -266,17 +243,29 @@ static void SetButtonText(int commandID, UString &s)
   SetButtonText(commandID, g_ArchiveButtons, Z7_ARRAY_SIZE(g_ArchiveButtons), s);
 }
 
+static void AddSeparator(NControl::CToolBar &toolBar)
+{
+  TBBUTTON but;
+  memset(&but, 0, sizeof(but));
+  but.iBitmap = 10;
+  but.fsStyle = TBSTYLE_SEP;
+  #ifdef _UNICODE
+  toolBar.AddButton(1, &but);
+  #else
+  toolBar.AddButtonW(1, &but);
+  #endif
+}
+
 static void AddButton(
     NControl::CImageList &imageList,
     NControl::CToolBar &toolBar,
     const CButtonInfo &butInfo, bool showText, bool large)
 {
   TBBUTTON but;
-  but.iBitmap = 0;
+  memset(&but, 0, sizeof(but));
   but.idCommand = butInfo.CommandID;
   but.fsState = TBSTATE_ENABLED;
-  but.fsStyle = TBSTYLE_BUTTON;
-  but.dwData = 0;
+  but.fsStyle = (BYTE)(TBSTYLE_BUTTON | (butInfo.Dropdown ? TBSTYLE_DROPDOWN : 0));
 
   UString s = butInfo.GetText();
   but.iString = 0;
@@ -284,13 +273,10 @@ static void AddButton(
     but.iString = (INT_PTR)(LPCWSTR)s;
 
   but.iBitmap = imageList.GetImageCount();
-  HBITMAP b = ::LoadBitmap(g_hInstance,
-      large ?
-      MAKEINTRESOURCE(butInfo.BitmapResID):
-      MAKEINTRESOURCE(butInfo.Bitmap2ResID));
+  HBITMAP b = MeCreateIconBitmap(butInfo.Icon, large ? 32 : 20, MeGetTextColor());
   if (b)
   {
-    imageList.AddMasked(b, RGB(255, 0, 255));
+    ImageList_Add(imageList, b, NULL);
     ::DeleteObject(b);
   }
   #ifdef _UNICODE
@@ -312,10 +298,18 @@ void CApp::ReloadToolbars()
     unsigned i;
     if (ShowArchiveToolbar)
       for (i = 0; i < Z7_ARRAY_SIZE(g_ArchiveButtons); i++)
+      {
+        if (i == 2 || i == 5)
+          AddSeparator(_toolBar);
         AddButton(_buttonsImageList, _toolBar, g_ArchiveButtons[i], ShowButtonsLables, LargeButtons);
+      }
     if (ShowStandardToolbar)
+    {
+      if (ShowArchiveToolbar)
+        AddSeparator(_toolBar);
       for (i = 0; i < Z7_ARRAY_SIZE(g_StandardButtons); i++)
         AddButton(_buttonsImageList, _toolBar, g_StandardButtons[i], ShowButtonsLables, LargeButtons);
+    }
 
 #ifdef ZIP7_DARKMODE
     dmlib::setDarkLineAbovePanelToolbar(_toolBar);
@@ -355,6 +349,15 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
   ReadToolbar();
   ReloadToolbars();
 
+  ShowSidebar = ReadMeSidebar();
+  MePreviewMode = ReadMePreviewMode();
+  MeSidebarWidth = (int)ReadMeSidebarWidth();
+  MePreviewSize = (int)ReadMePreviewSize();
+  /* Always create the sidebar: it also owns the preview window, which can be
+     docked below / beside the files even when the folder tree is hidden. */
+  _sidebar.Create(_window);
+  _sidebar.SetPreviewInSidebar(MePreviewMode == 3);
+
   unsigned i;
   for (i = 0; i < kNumPanelsMax; i++)
     Panels[i].PanelCreated = false;
@@ -362,6 +365,9 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
   AppState.Read();
   
   SetListSettings();
+#ifdef ZIP7_DARKMODE
+  _meThemeDarkApplied = dmlib::isThemeDark();
+#endif
 
   if (LastFocusedPanel >= kNumPanelsMax)
     LastFocusedPanel = 0;
@@ -876,7 +882,7 @@ void CApp::OnCopy(bool move, bool copyToSame, unsigned srcPanelIndex)
     FOR_VECTOR (i, indices)
     {
       UInt32 index = indices[i];
-      UString s;
+      UString s ;
       if (useFullItemPaths)
         s = srcPanel.GetItemRelPath2(index);
       else
@@ -999,6 +1005,12 @@ static CSysString g_ToolTipBufferSys;
 void CApp::OnNotify(int /* ctrlID */, LPNMHDR pnmh)
 {
   {
+    if (pnmh->code == TBN_DROPDOWN && pnmh->hwndFrom == (HWND)_toolBar)
+    {
+      LPNMTOOLBAR tb = (LPNMTOOLBAR)pnmh;
+      ShowToolbarDropdownForCommand((int)tb->iItem);
+      return;
+    }
     if (pnmh->code == TTN_GETDISPINFO)
     {
       LPNMTTDISPINFO info = (LPNMTTDISPINFO)pnmh;
@@ -1023,21 +1035,190 @@ void CApp::OnNotify(int /* ctrlID */, LPNMHDR pnmh)
   }
 }
 
+extern UInt32 g_FmArcCodePage;
+
+struct CMeCodePage { UInt32 Id; const char *Name; };
+static const CMeCodePage g_MeCodePages[] =
+{
+  { 65001, "UTF-8" },
+  { 932,   "Japanese (Shift-JIS, 932)" },
+  { 936,   "Chinese Simplified (GBK, 936)" },
+  { 950,   "Chinese Traditional (Big5, 950)" },
+  { 949,   "Korean (949)" },
+  { 1251,  "Cyrillic (Windows-1251)" },
+  { 20866, "Cyrillic (KOI8-R)" },
+  { 866,   "Cyrillic (DOS, 866)" },
+  { 1252,  "Western European (Windows-1252)" },
+  { 850,   "Western European (DOS, 850)" },
+  { 437,   "US (DOS, 437)" },
+  { 1250,  "Central European (Windows-1250)" },
+  { 1253,  "Greek (Windows-1253)" },
+  { 1254,  "Turkish (Windows-1254)" },
+  { 1255,  "Hebrew (Windows-1255)" },
+  { 1256,  "Arabic (Windows-1256)" }
+};
+
+void CApp::ShowToolbarDropdownForCommand(int commandID)
+{
+  RECT rc;
+  if (!::SendMessage((HWND)_toolBar, TB_GETRECT, (WPARAM)commandID, (LPARAM)&rc))
+    return;
+  ::MapWindowPoints((HWND)_toolBar, NULL, (LPPOINT)&rc, 2);
+  ShowToolbarDropdown(commandID, rc);
+}
+
+void CApp::ShowToolbarDropdown(int commandID, const RECT &rc)
+{
+  CPanel &panel = GetFocusedPanel();
+  if (commandID == kMenuCmdID_Toolbar_Columns)
+  {
+    panel.ShowColumnsContextMenu(rc.left, rc.bottom);
+    return;
+  }
+  HMENU menu = ::CreatePopupMenu();
+  if (!menu)
+    return;
+  if (commandID == kMenuCmdID_Toolbar_Extract)
+  {
+    ::AppendMenuW(menu, MF_STRING, 1, LangString(IDS_ME_EXTRACT_TO));
+    ::AppendMenuW(menu, MF_STRING, 2, LangString(IDS_ME_EXTRACT_HERE));
+    ::AppendMenuW(menu, MF_STRING, 3, LangString(IDS_ME_EXTRACT_TO_FOLDER));
+  }
+  else if (commandID == kMenuCmdID_Toolbar_CodePage)
+  {
+    ::AppendMenuW(menu, MF_STRING | (g_FmArcCodePage == 0 ? MF_CHECKED : 0), 100, LangString(IDS_ME_DEFAULT));
+    ::AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    for (unsigned i = 0; i < Z7_ARRAY_SIZE(g_MeCodePages); i++)
+    {
+      UString s ;
+      s = g_MeCodePages[i].Name; // ascii
+      ::AppendMenuW(menu, MF_STRING | (g_FmArcCodePage == g_MeCodePages[i].Id ? MF_CHECKED : 0),
+          (UINT_PTR)(101 + i), s);
+    }
+  }
+  const int cmd = (int)::TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN,
+      rc.left, rc.bottom, 0, (HWND)_window, NULL);
+  ::DestroyMenu(menu);
+  if (cmd == 0)
+    return;
+  CPanel::CDisableTimerProcessing disableTimerProcessing(panel);
+  if (commandID == kMenuCmdID_Toolbar_Extract)
+  {
+    if (cmd == 1) ExtractArchives();
+    else panel.MeExtractQuick(cmd == 3);
+  }
+  else if (commandID == kMenuCmdID_Toolbar_CodePage)
+  {
+    if (cmd == 100)
+      panel.MeSetArcCodePage(0);
+    else if (cmd >= 101 && (unsigned)(cmd - 101) < Z7_ARRAY_SIZE(g_MeCodePages))
+      panel.MeSetArcCodePage(g_MeCodePages[cmd - 101].Id);
+  }
+}
+
 void CApp::RefreshTitle(bool always)
 {
   UString path = GetFocusedPanel()._currentFolderPrefix;
   if (path.IsEmpty())
-    path = "7-Zip"; // LangString(IDS_APP_TITLE);
+    path = "meZip"; // LangString(IDS_APP_TITLE);
   if (!always && path == PrevTitle)
     return;
   PrevTitle = path;
   NWindows::MySetWindowText(_window, path);
 }
 
+/* OnThemeChanged() is called after "Color mode" was changed.
+   It updates parts of UI that are drawn by meZip itself (icons, sidebar, thumbnails). */
+void CApp::OnThemeChanged()
+{
+  if (!_window)
+    return;
+#ifdef ZIP7_DARKMODE
+  _meThemeDarkApplied = dmlib::isThemeDark();
+#endif
+  ReloadToolbars();
+  MoveSubWindows();
+  for (unsigned i = 0; i < kNumPanelsMax; i++)
+    if (Panels[i].PanelCreated)
+      Panels[i].MeRefreshTheme();
+  if (_sidebar.IsCreated())
+    _sidebar.ApplyTheme();
+}
+
+/* OnSystemThemeChanged() is called, when Windows settings were changed.
+   In "System" color mode we follow Windows theme (dark / light) without restart. */
+void CApp::OnSystemThemeChanged()
+{
+#ifdef ZIP7_DARKMODE
+  if (!_window || !dmlib::isAtLeastWindows10() || Read_ClrMode() != 2)
+    return;
+  const bool wantDark = dmlib::isDarkModeReg();
+  if (wantDark == _meThemeDarkApplied)
+    return;
+  if (!dmlib::doesConfigFileExist())
+  {
+    Apply_ClrMode(2);
+    HWND hMain = _window;
+    dmlib::setChildCtrlsTheme(hMain);
+    dmlib::setDarkTitleBarEx(hMain, true);
+    ::RedrawWindow(hMain, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+  }
+  // With an INI file dmlib follows Windows itself; meZip-drawn parts still need a refresh.
+  OnThemeChanged();
+#endif
+}
+
+void CApp::SwitchSidebar()
+{
+  ShowSidebar = !ShowSidebar;
+  SaveMeSidebar(ShowSidebar);
+  MoveSubWindows();
+  if (ShowSidebar)
+    _sidebar.SyncTree();
+}
+
+void CApp::SwitchPreviewMode(UInt32 mode)
+{
+  if (mode > 3)
+    mode = 0;
+  MePreviewMode = mode;
+  SaveMePreviewMode(mode);
+  _sidebar.SetPreviewInSidebar(mode == 3);
+  MoveSubWindows();
+}
+
+void CApp::SaveMeLayout()
+{
+  SaveMeSidebarWidth((UInt32)MeSidebarWidth);
+  SaveMePreviewSize((UInt32)MePreviewSize);
+}
+
+void CApp::SetMeSidebarWidth(int width)
+{
+  RECT rc;
+  int maxWidth = 200;
+  if (_window && ::GetClientRect(_window, &rc))
+    maxWidth = MyMax(maxWidth, (int)(rc.right - 320));
+  // the caller (splitter drag) performs a single MoveSubWindows() afterwards
+  MeSidebarWidth = MyMax(120, MyMin(width, maxWidth));
+}
+
+void CApp::SetMePreviewSize(int size)
+{
+  RECT rc;
+  int maxSize = 80;
+  if (_window && ::GetClientRect(_window, &rc))
+    maxSize = MyMax(maxSize, (int)((MePreviewMode == 1 ? rc.bottom : rc.right) / 2));
+  // the caller (splitter drag) performs a single MoveSubWindows() afterwards
+  MePreviewSize = MyMax(60, MyMin(size, maxSize));
+}
+
 void CApp::RefreshTitlePanel(unsigned panelIndex, bool always)
 {
   if (panelIndex != GetFocusedPanelIndex())
     return;
+  if (ShowSidebar)
+    _sidebar.SyncTree();
   RefreshTitle(always);
 }
 

@@ -27,6 +27,8 @@
 #include "../../../Windows/Control/ComboBox.h"
 #include "../../../Windows/Control/Edit.h"
 #include "../../../Windows/Control/ListView.h"
+#include "../../../Windows/Control/ImageList.h"
+#include "../../../Windows/FileDir.h"
 #include "../../../Windows/Control/ReBar.h"
 #include "../../../Windows/Control/Static.h"
 #include "../../../Windows/Control/StatusBar.h"
@@ -52,6 +54,10 @@
 const int kParentFolderID = 100;
 
 const unsigned kParentIndex = (unsigned)(int)-1;
+
+// meZip additions
+const UInt32 kMeListMode_Thumbs = 4;
+const UINT_PTR kMeThumbTimerID = 2;
 const UInt32 kParentIndex_UInt32 = (UInt32)(Int32)kParentIndex;
 
 #if !defined(_WIN32) || defined(UNDER_CE)
@@ -78,6 +84,7 @@ DECLARE_INTERFACE(CPanelCallback)
   virtual void DragBegin() = 0;
   virtual void DragEnd() = 0;
   virtual void RefreshTitle(bool always) = 0;
+  virtual void OnFocusedItemChanged() = 0;
 };
 Z7_PURE_INTERFACES_END
 
@@ -272,6 +279,7 @@ struct CCopyToOptions
   bool includeAltStreams;
   bool replaceAltStreamChars;
   bool showErrorMessages;
+  bool silent; // internal extraction: no progress dialog, no title/status refresh
 
   bool NeedRegistryZone;
   NExtract::NZoneIdMode::EEnum ZoneIdMode;
@@ -291,6 +299,7 @@ struct CCopyToOptions
       includeAltStreams(true),
       replaceAltStreamChars(false),
       showErrorMessages(false),
+      silent(false),
       NeedRegistryZone(true),
       ZoneIdMode(NExtract::NZoneIdMode::kNone),
       VirtFileSystemSpec(NULL)
@@ -437,6 +446,8 @@ public:
 
   NWindows::NControl::CReBar _headerReBar;
   NWindows::NControl::CToolBar _headerToolBar;
+  NWindows::NControl::CToolBar _meViewBar;
+  NWindows::NControl::CImageList _meViewImages;
   NWindows::NControl::
     #ifdef UNDER_CE
     CComboBox
@@ -455,6 +466,22 @@ public:
 
   UString _currentFolderPrefix;
   
+  // meZip thumbnails
+  bool _meThumbActive;
+  bool _meThumbBusy;
+  bool _meThumbNeedExtract;
+  NWindows::NControl::CImageList _meThumbList;
+  UString _meThumbPrefix;
+  UStringVector _meThumbNames;
+  CRecordVector<Int32> _meThumbImg;
+  CRecordVector<UInt32> _meThumbPending;
+  UStringVector _meThumbExt;
+  CRecordVector<Int32> _meThumbExtImg;
+  int _meFolderImg;
+  int _meFileImg;
+  NWindows::NFile::NDir::CTempDir _meThumbTemp;
+  FString _meThumbTempDir;
+
   CObjectVector<CFolderLink> _parentFolders;
   NWindows::NDLL::CLibrary _library;
   
@@ -609,6 +636,11 @@ public:
       _markDeletedItems(true),
       _dontShowMode(false),
       _needSaveInfo(false),
+      _meThumbActive(false),
+      _meThumbBusy(false),
+      _meThumbNeedExtract(false),
+      _meFolderImg(0),
+      _meFileImg(0),
 
       PanelCreated(false),
       _mySelectMode(false),
@@ -925,6 +957,29 @@ public:
   void Refresh_StatusBar();
 
   void AddToArchive();
+  // meZip additions
+  void MeOpenArchiveDialog();
+  void MeNewArchiveDialog();
+  void MeExtractQuick(bool toSubFolder);
+  void MeSetArcCodePage(UInt32 codePage);
+  UString MeGetTopArchivePath() const;
+  bool MeGetItemImageData(unsigned index, UInt64 maxSize, CByteBuffer &buf);
+  void MeSetThumbMode(bool on);
+  void MeCreateViewBar();
+  void MeUpdateViewBar();
+  void MeLoadViewBarImages();
+  void MeEnsureViewBarImages();
+  void MeRefreshTheme();
+  void MeLayoutViewBar(int xSize, int y, int h);
+  void MeAfterRefresh();
+  void MeOnThumbTimer();
+  void MeThumbs_Stop();
+  void MeThumbs_ResetList();
+  void MeSetItemImage(int listIndex, int image);
+  int MeTypeTile(const UString &name);
+  int MeAddTile(HBITMAP bmp);
+  void MeThumbs_ExtractBatch();
+  bool MeIsThumbMode() const { return _meThumbActive; }
 
   int FindDir_InOperatedList(const CRecordVector<UInt32> &indices) const;
   void GetFilePaths(const CRecordVector<UInt32> &indices, UStringVector &paths) const;

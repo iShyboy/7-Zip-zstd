@@ -16,7 +16,7 @@
 using namespace NWindows;
 using namespace NRegistry;
 
-#define REG_PATH_FM TEXT("Software") TEXT(STRING_PATH_SEPARATOR) TEXT("7-Zip-Zstandard") TEXT(STRING_PATH_SEPARATOR) TEXT("FM")
+#define REG_PATH_FM TEXT("Software") TEXT(STRING_PATH_SEPARATOR) TEXT("meZip") TEXT(STRING_PATH_SEPARATOR) TEXT("FM")
 
 static LPCTSTR const kCUBasePath = REG_PATH_FM;
 static LPCTSTR const kCulumnsKeyName = REG_PATH_FM TEXT(STRING_PATH_SEPARATOR) TEXT("Columns");
@@ -217,6 +217,64 @@ void SaveToolbarsMask(UInt32 toolbarMask)
 }
 
 static const UInt32 kDefaultToolbarMask = ((UInt32)1 << 31) | 8 | 4 | 1;
+
+static const TCHAR * const kMeSidebar = TEXT("MeSidebar");
+
+bool ReadMeSidebar()
+{
+  UInt32 v;
+  if (!ReadUi32Val(kMeSidebar, v))
+    return true;
+  return v != 0;
+}
+
+void SaveMeSidebar(bool show)
+{
+  SaveUi32Val(kMeSidebar, show ? 1 : 0);
+}
+
+static const TCHAR * const kMePreviewMode = TEXT("MePreviewMode");
+static const TCHAR * const kMeSidebarWidth = TEXT("MeSidebarWidth");
+static const TCHAR * const kMePreviewSize = TEXT("MePreviewSize");
+
+static UInt32 ReadUi32ValOrDefault(const TCHAR *name, UInt32 defaultValue)
+{
+  UInt32 v;
+  return ReadUi32Val(name, v) ? v : defaultValue;
+}
+
+UInt32 ReadMePreviewMode()
+{
+  UInt32 mode = ReadUi32ValOrDefault(kMePreviewMode, 1);
+  return mode <= 3 ? mode : 1;
+}
+
+void SaveMePreviewMode(UInt32 mode)
+{
+  SaveUi32Val(kMePreviewMode, mode);
+}
+
+UInt32 ReadMeSidebarWidth()
+{
+  const UInt32 width = ReadUi32ValOrDefault(kMeSidebarWidth, 230);
+  return width >= 120 && width <= 800 ? width : 230;
+}
+
+void SaveMeSidebarWidth(UInt32 width)
+{
+  SaveUi32Val(kMeSidebarWidth, width);
+}
+
+UInt32 ReadMePreviewSize()
+{
+  const UInt32 size = ReadUi32ValOrDefault(kMePreviewSize, 180);
+  return size >= 60 && size <= 1200 ? size : 180;
+}
+
+void SaveMePreviewSize(UInt32 size)
+{
+  SaveUi32Val(kMePreviewSize, size);
+}
 
 UInt32 ReadToolbarsMask()
 {

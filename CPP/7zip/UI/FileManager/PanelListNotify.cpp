@@ -17,6 +17,10 @@
 #include "Panel.h"
 #include "FormatUtils.h"
 
+#ifdef ZIP7_DARKMODE
+#include "../../../../DarkMode/lib/include/Darkmodelib.h"
+#endif
+
 using namespace NWindows;
 
 /* Unicode characters for space:
@@ -523,6 +527,8 @@ LRESULT CPanel::SetItemText(LVITEMW &item)
 
 void CPanel::OnItemChanged(NMLISTVIEW *item)
 {
+  if (((item->uOldState ^ item->uNewState) & LVIS_FOCUSED) != 0 && _panelCallback)
+    _panelCallback->OnFocusedItemChanged();
   const unsigned index = (unsigned)item->lParam;
   if (index == kParentIndex)
     return;
@@ -715,16 +721,40 @@ bool CPanel::OnCustomDraw(LPNMLVCUSTOMDRAW lplvcd, LRESULT &result)
     */
     const unsigned realIndex = (unsigned)lplvcd->nmcd.lItemlParam;
     lplvcd->clrTextBk = _listView.GetBkColor();
+#ifdef ZIP7_DARKMODE
+    /* Windows paints selection with COLOR_HIGHLIGHT (accent blue), which does
+       not follow the theme palette. Use the theme highlight explicitly. */
+    if (dmlib::isEnabled() && (lplvcd->nmcd.uItemState & CDIS_SELECTED) != 0)
+    {
+      const COLORREF hi = dmlib::getHighlightColor();
+      lplvcd->clrTextBk = hi;
+      lplvcd->clrText = dmlib::isColorDark(hi) ? RGB(0xFF, 0xFF, 0xFF) : RGB(0, 0, 0);
+      result = CDRF_NEWFONT | CDRF_NOTIFYITEMDRAW;
+      return true;
+    }
+#endif
     if (_mySelectMode)
     {
       if (realIndex != kParentIndex && _selectedStatusVector[realIndex])
-       lplvcd->clrTextBk = RGB(255, 192, 192);
+      {
+#ifdef ZIP7_DARKMODE
+        lplvcd->clrTextBk = dmlib::isEnabled() ? dmlib::getHotBackgroundColor() : RGB(255, 192, 192);
+#else
+        lplvcd->clrTextBk = RGB(255, 192, 192);
+#endif
+      }
     }
 
     if (_markDeletedItems && _thereAreDeletedItems)
     {
       if (IsItem_Deleted(realIndex))
+      {
+#ifdef ZIP7_DARKMODE
+        lplvcd->clrText = dmlib::isEnabled() ? dmlib::getLinkTextColor() : RGB(255, 0, 0);
+#else
         lplvcd->clrText = RGB(255, 0, 0);
+#endif
+      }
     }
     // lplvcd->clrText = RGB(0, 0, 0);
     // result = CDRF_NEWFONT;

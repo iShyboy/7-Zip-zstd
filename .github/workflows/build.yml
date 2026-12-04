@@ -119,7 +119,7 @@ jobs:
       - name: Package binary
         id: package
         run: |
-          PKG_NAME="7z-zstd-mac-${{ matrix.target }}"
+          PKG_NAME="mezip-mac-${{ matrix.target }}"
           mkdir -p package
           cp "${{ steps.locate.outputs.path }}" package/7zz
           chmod +x package/7zz
@@ -129,7 +129,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
-          name: 7z-zstd-mac-${{ matrix.target }}
+          name: mezip-mac-${{ matrix.target }}
           path: ${{ steps.package.outputs.package }}
           if-no-files-found: error
           retention-days: 7
@@ -140,17 +140,16 @@ jobs:
     strategy:
       matrix:
         arch: [ x64, x86, arm64 ]
-        darkmode: [darkmode, '']
         include:
           - arch: x86
             #is_arm: false
             runner: windows-2025-vs2026
-            subsys: "5.01"
+            subsys: "6.00"
             platform: "x86"
           - arch: x64
             #is_arm: false
             runner: windows-2025-vs2026
-            subsys: "5.02"
+            subsys: "6.00"
             platform: "x64"
           - arch: arm64
             #is_arm: true
@@ -179,16 +178,14 @@ jobs:
       - name: Pre-requirements
         shell: cmd
         run: |
-          @if "${{matrix.darkmode}}" == "darkmode" (
-            @if exist DarkMode\lib\src (
-              @echo use DarkMode/lib
-            ) else (
-              @echo checkout darkmodelib module ...
-              git submodule update --init --recursive DarkMode/lib
-              if %errorlevel% neq 0 (
-                @echo checkout module failed, clone ...
-                git clone https://github.com/ozone10/darkmodelib.git DarkMode/lib
-              )
+          @if exist DarkMode\lib\src (
+            @echo use DarkMode/lib
+          ) else (
+            @echo checkout darkmodelib module ...
+            git submodule update --init --recursive DarkMode/lib
+            if %errorlevel% neq 0 (
+              @echo checkout module failed, clone ...
+              git clone https://github.com/ozone10/darkmodelib.git DarkMode/lib
             )
           )
 
@@ -207,13 +204,7 @@ jobs:
           set SUBSYS=${{matrix.subsys}}
           set ROOT=%cd%\CPP\7zip
           set OUTDIR=%WDIR%\build\bin-%PLATFORM%
-          @if "${{matrix.darkmode}}" == "darkmode" (
-            if "${{matrix.subsys}}" lss "6.00" set SUBSYS=6.00
-            set ZIP7_DARKMODE=1
-          ) else (
-            set OUTDIR=%OUTDIR%-ndm
-            set ZIP7_DARKMODE=0
-          )
+          set ZIP7_DARKMODE=1
           set LFLAGS=/SUBSYSTEM:WINDOWS,%SUBSYS%
           set ERRFILE=
           set STOP_ON_ERROR=1
@@ -236,7 +227,6 @@ jobs:
         run: |
           set PLATFORM=${{matrix.platform}}
           set OUTDIR=build\bin-%PLATFORM%
-          if "${{matrix.darkmode}}" == "" set OUTDIR=%OUTDIR%-ndm
           set Z7_PATH=%OUTDIR%\7z.exe
           tclsh tests\7z-test.tcl -verbose tsem
 
@@ -244,7 +234,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           path: ${{ github.workspace }}\build\**\*
-          name: binary-${{ matrix.arch }}-${{ matrix.darkmode }}
+          name: binary-${{ matrix.arch }}
 
   do-release:
     runs-on: windows-latest
@@ -268,7 +258,7 @@ jobs:
 
     - uses: actions/upload-artifact@v6
       with:
-        name: 7-Zip ZS Release binaries
+        name: meZip Release binaries
         path: |
           artifact\*.exe
           artifact\*.7z

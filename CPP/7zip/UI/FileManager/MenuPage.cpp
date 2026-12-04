@@ -245,7 +245,7 @@ bool CMenuPage::OnInit()
     if (menuItem.Flag == kCRC)
       s = "HASH";
     else if (menuItem.Flag == kCRC_Cascaded)
-      s = "7-Zip > HASH";
+      s = "meZip > HASH";
     if (menuItem.Flag == kOpenAs
         || menuItem.Flag == kCRC
         || menuItem.Flag == kCRC_Cascaded)
@@ -297,7 +297,7 @@ bool CMenuPage::OnInit()
 
 static void ShowMenuErrorMessage(const wchar_t *m, HWND hwnd)
 {
-  MessageBoxW(hwnd, m, L"7-Zip ZS", MB_ICONERROR);
+  MessageBoxW(hwnd, m, L"meZip", MB_ICONERROR);
 }
 
 #endif

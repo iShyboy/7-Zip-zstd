@@ -81,6 +81,17 @@ struct CWindowInfo
 
 void SaveToolbarsMask(UInt32 toolbarMask);
 UInt32 ReadToolbarsMask();
+bool ReadMeSidebar();
+void SaveMeSidebar(bool show);
+
+/* meZip layout: preview mode (0 = hidden, 1 = below files, 2 = beside files),
+   sidebar width and preview size are persisted across sessions. */
+UInt32 ReadMePreviewMode();
+void SaveMePreviewMode(UInt32 mode);
+UInt32 ReadMeSidebarWidth();
+void SaveMeSidebarWidth(UInt32 width);
+UInt32 ReadMePreviewSize();
+void SaveMePreviewSize(UInt32 size);
 
 const UInt32 kListMode_Report = 3;
 

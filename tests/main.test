@@ -10,13 +10,13 @@ if {[namespace which -command "::7z"] eq ""} {
 
 test main--usage {7z version, usage} {
 	7z
-	assertLogged {^\s*7-Zip (?:\(\w+\) )?\d+.\d+ ZS} {<Commands>} {<Switches>}
+	assertLogged {^\s*(?:7-Zip|meZip) (?:\(\w+\) )?\d+.\d+ ZS} {<Commands>} {<Switches>}
 	set _ OK
 } OK
 
 test main--formats {7z version, formats} {
 	7z i
-	assertLogged {^\s*7-Zip (?:\(\w+\) )?\d+.\d+ ZS} {\szstd\s+zst zstd tzst} {\sbrotli\s+br brotli tbr}
+	assertLogged {^\s*(?:7-Zip|meZip) (?:\(\w+\) )?\d+.\d+ ZS} {\szstd\s+zst zstd tzst} {\sbrotli\s+br brotli tbr}
 	assertLogged \
 		{\n\s*(?:0\s+)?ED\s+4F71102 BROTLI\s} \
 		{\n\s*(?:0\s+)?ED\s+4F71104 LZ4\s} \

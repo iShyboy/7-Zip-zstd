@@ -76,10 +76,10 @@ static void Print_Point(const char *name, DWORD keyState, const POINTL &pt, DWOR
 #define kTempDirPrefix  FTEXT("7zE")
 
 // all versions: k_Format_7zip_SetTargetFolder format to transfer folder path from target to source
-static LPCTSTR const k_Format_7zip_SetTargetFolder = TEXT("7-Zip::SetTargetFolder");
+static LPCTSTR const k_Format_7zip_SetTargetFolder = TEXT("meZip::SetTargetFolder");
 // new v23 formats:
-static LPCTSTR const k_Format_7zip_SetTransfer = TEXT("7-Zip::SetTransfer");
-static LPCTSTR const k_Format_7zip_GetTransfer = TEXT("7-Zip::GetTransfer");
+static LPCTSTR const k_Format_7zip_SetTransfer = TEXT("meZip::SetTransfer");
+static LPCTSTR const k_Format_7zip_GetTransfer = TEXT("meZip::GetTransfer");
 
 /*
   Win10: clipboard formats.
@@ -144,7 +144,7 @@ How DoDragDrop() works:
 static const UInt32 k_Struct_Id_SetTranfer = 2;  // it's our selected id
 static const UInt32 k_Struct_Id_GetTranfer = 3;  // it's our selected id
 
-static const UInt64 k_Program_Id = 1; // "7-Zip"
+static const UInt64 k_Program_Id = 1; // "meZip"
 
 enum E_Program_ISA
 {
@@ -2101,18 +2101,18 @@ bool CDropTarget::IsItSameDrive() const
 
 /*
   There are 2 different actions, when we drag to 7-Zip:
-  1) if target panel is "7-Zip" FS and any of the 2 cases:
-     - Drag from any non "7-Zip" program;
+  1) if target panel is "meZip" FS and any of the 2 cases:
+     - Drag from any non "meZip" program;
      or
-     - Drag from "7-Zip" to non-panel area of "7-Zip".
+     - Drag from "meZip" to non-panel area of "meZip".
      We want to create new archive for that operation with "Add to Archive" window.
   2) all another operations work as usual file COPY/MOVE
-    - Drag from "7-Zip" FS to "7-Zip" FS.
+    - Drag from "meZip" FS to "meZip" FS.
         COPY/MOVE are supported.
     - Drag to open archive in 7-Zip.
         We want to update archive.
         We replace COPY to MOVE.
-    - Drag from "7-Zip" archive to "7-Zip" FS.
+    - Drag from "meZip" archive to "meZip" FS.
         We replace COPY to MOVE.
 */
 

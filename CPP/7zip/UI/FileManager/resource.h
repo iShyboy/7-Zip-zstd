@@ -90,6 +90,14 @@
 #define IDM_VIEW_SMALL_ICONS     701
 #define IDM_VIEW_LIST            702
 #define IDM_VIEW_DETAILS         703
+#define IDM_VIEW_THUMBNAILS      704
+#define IDM_VIEW_SIDEBAR         741
+
+#define IDM_ME_PREVIEW_POPUP     742
+#define IDM_ME_PREVIEW_NONE      743
+#define IDM_ME_PREVIEW_BOTTOM    744
+#define IDM_ME_PREVIEW_RIGHT     745
+#define IDM_ME_PREVIEW_SIDEBAR   746
 
 #define IDM_VIEW_ARANGE_BY_NAME  710
 #define IDM_VIEW_ARANGE_BY_TYPE  711
@@ -194,6 +202,14 @@
 #define IDS_BUTTON_COPY                 7203
 #define IDS_BUTTON_MOVE                 7204
 #define IDS_BUTTON_DELETE               7205
+#define IDS_ME_OPEN                     7270
+#define IDS_ME_NEW                      7271
+#define IDS_ME_COLUMNS                  7272
+#define IDS_ME_CODEPAGE                 7273
+#define IDS_ME_EXTRACT_HERE             7274
+#define IDS_ME_EXTRACT_TO_FOLDER        7275
+#define IDS_ME_DEFAULT                  7276
+#define IDS_ME_EXTRACT_TO               7277
 #define IDS_BUTTON_INFO                 7206
 
 #define IDS_SPLITTING                   7303

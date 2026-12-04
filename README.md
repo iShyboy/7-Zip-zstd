@@ -1,5 +1,11 @@
 
-# README
+# meZip
+
+meZip is a fork of [7-Zip] ZS (7-Zip 26.06 with additional codecs such as Zstandard, Brotli, LZ4) with a reworked File Manager interface:
+a large labelled toolbar (Open, Extract, New, Add, Delete, Test, Columns, Code page), a folder tree and image preview sidebar,
+a thumbnail view mode and a code page selector for archive file names.
+
+meZip is based on the work of Igor Pavlov (7-Zip), Tino Reichardt (7-Zip ZS) and Sergey G. Brester. See the license files for details.
 
 This is the Github Page of [7-Zip] ZS with support of additional Codecs. The library used therefore is located here: [Multithreading Library](https://github.com/mcmilk/zstdmt)
 
@@ -10,7 +16,6 @@ You can install it in two ways:
 # Status
 
 [![Latest stable release](https://img.shields.io/github/release/mcmilk/7-Zip-zstd.svg)](https://github.com/mcmilk/7-Zip-zstd/releases)
-[![PayPal.me](https://img.shields.io/badge/PayPal-me-blue.svg?maxAge=2592000)](https://www.paypal.me/TinoReichardt)
 
 ## Codec overview
 1. [Zstandard] v1.6.0 is a real-time compression algorithm, providing high compression ratios. It offers a very wide range of compression / speed trade-off, while being backed by a very fast decoder.
@@ -366,6 +371,17 @@ Results:
 - Additional icons file types created by Mr4Mike4 [homepage](https://github.com/Mr4Mike4)
 - Dark mode support via darkmodelib (v0.64.0) by ozone10 [homepage](https://github.com/ozone10)
 
+File Manager: **Options -> Settings -> Color mode** offers `System` (default, follows Windows),
+`Light` and `Dark`. Toolbar icons, thumbnails and the sidebar use the colors of the active
+theme, so every part of the window follows the selected mode. A `7zDark.ini` file next to
+the executable overrides these settings with its own palette and mode.
+
+**View -> Preview** offers `Hidden`, `Below files`, `Beside files (right)` and
+`In sidebar` (Bandizip style). The preview appears only when the selected item can be
+previewed, and it takes space from the file list or from the folder tree. Drag the divider
+next to the folder tree to resize the sidebar, or the divider next to the preview to resize
+it. Widths and preview size are remembered between sessions.
+
 ## License and Redistribution
 
 - The same as the Mainline [7-Zip], which means most of the code is GNU LGPL v2.1-or-later
@@ -379,11 +395,6 @@ Results:
   - result, will currently not included :(
 - [p7zip Homepage](https://github.com/jinfeihan57/p7zip) - for Linux and MacOS with LZ4 and Zstandard
 
-## Donate
-
-You find this project useful, maybe you consider a donation ;-)
-
-[![paypal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.me/TinoReichardt)
 
 ## Version Information
 

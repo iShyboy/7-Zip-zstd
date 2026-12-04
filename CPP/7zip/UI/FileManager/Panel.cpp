@@ -47,7 +47,7 @@ extern bool g_IsNT;
 static const UINT_PTR kTimerID = 1;
 static const UINT kTimerElapse = 1000;
 
-static DWORD kStyles[4] = { LVS_ICON, LVS_SMALLICON, LVS_LIST, LVS_REPORT };
+static DWORD kStyles[5] = { LVS_ICON, LVS_SMALLICON, LVS_LIST, LVS_REPORT, LVS_ICON };
 
 // static const int kCreateFolderID = 101;
 
@@ -73,7 +73,7 @@ HWND CPanel::GetParent() const
   return h ? h : _mainWindow;
 }
 
-#define kClassName L"7-Zip::Panel"
+#define kClassName L"meZip::Panel"
 
 
 HRESULT CPanel::Create(HWND mainWindow, HWND parentWindow, UINT id,
@@ -147,7 +147,10 @@ LRESULT CPanel::OnMessage(UINT message, WPARAM wParam, LPARAM lParam)
       return 0;
     #endif
     case WM_TIMER:
-      OnTimer();
+      if (wParam == kMeThumbTimerID)
+        MeOnThumbTimer();
+      else
+        OnTimer();
       return 0;
     case WM_CONTEXTMENU:
       if (OnContextMenu(HANDLE(wParam), GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)))
@@ -427,6 +430,8 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
   _listView.SetImageList(Shell_Get_SysImageList_smallIcons(true), LVSIL_SMALL);
   _listView.SetImageList(Shell_Get_SysImageList_smallIcons(false), LVSIL_NORMAL);
+  if (_listViewMode == kMeListMode_Thumbs)
+    MeSetThumbMode(true);
 
   // _exStyle |= LVS_EX_HEADERDRAGDROP;
   // DWORD extendedStyle = _listView.GetExtendedListViewStyle();
@@ -584,6 +589,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
   const int sizes[] = {220, 320, 420, -1};
   _statusBar.SetParts(4, sizes);
+  MeCreateViewBar();
   // _statusBar2.SetParts(5, sizes);
 
   /*
@@ -602,6 +608,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
 void CPanel::OnDestroy()
 {
+  MeThumbs_Stop();
   SaveListViewInfo();
   CWindow2::OnDestroy();
 }
@@ -640,6 +647,7 @@ void CPanel::ChangeWindowSize(int xSize, int ySize)
   }
   _listView.Move(0, kHeaderSize, xSize, yListViewSize);
   _statusBar.Move(0, kHeaderSize + yListViewSize, xSize, kStatusBarSize);
+  MeLayoutViewBar(xSize, kHeaderSize + yListViewSize, kStatusBarSize);
   // _statusBar2.MoveWindow(0, kHeaderSize + yListViewSize + kStatusBarSize, xSize, kStatusBar2Size);
   // _statusBar.MoveWindow(0, 100, xSize, kStatusBarSize);
   // _statusBar2.MoveWindow(0, 200, xSize, kStatusBar2Size);
@@ -749,6 +757,12 @@ bool CPanel::OnCommand(unsigned code, unsigned itemID, LPARAM lParam, LRESULT &r
     if (OnComboBoxCommand(code, lParam, result))
       return true;
   }
+  if (_meViewBar && lParam == (LPARAM)(HWND)_meViewBar && (itemID == 1 || itemID == 2))
+  {
+    SetListViewMode(itemID == 2 ? kMeListMode_Thumbs : 3);
+    result = 0;
+    return true;
+  }
   return CWindow2::OnCommand(code, itemID, lParam, result);
 }
 
@@ -758,14 +772,14 @@ bool CPanel::OnCommand(unsigned code, unsigned itemID, LPARAM lParam, LRESULT &r
 void CPanel::MessageBox_Info(LPCWSTR message, LPCWSTR caption) const
   { ::MessageBoxW((HWND)*this, message, caption, MB_OK); }
 void CPanel::MessageBox_Warning(LPCWSTR message) const
-  { ::MessageBoxW((HWND)*this, message, L"7-Zip", MB_OK | MB_ICONWARNING); }
+  { ::MessageBoxW((HWND)*this, message, L"meZip", MB_OK | MB_ICONWARNING); }
 */
 
 void CPanel::MessageBox_Error_Caption(LPCWSTR message, LPCWSTR caption) const
   { ::MessageBoxW((HWND)*this, message, caption, MB_OK | MB_ICONSTOP); }
 
 void CPanel::MessageBox_Error(LPCWSTR message) const
-  { MessageBox_Error_Caption(message, L"7-Zip"); }
+  { MessageBox_Error_Caption(message, L"meZip"); }
 
 static UString ErrorHResult_To_Message(HRESULT errorCode)
 {
@@ -780,7 +794,7 @@ void CPanel::MessageBox_Error_HRESULT_Caption(HRESULT errorCode, LPCWSTR caption
 }
 
 void CPanel::MessageBox_Error_HRESULT(HRESULT errorCode) const
-  { MessageBox_Error_HRESULT_Caption(errorCode, L"7-Zip"); }
+  { MessageBox_Error_HRESULT_Caption(errorCode, L"meZip"); }
 
 void CPanel::MessageBox_Error_2Lines_Message_HRESULT(LPCWSTR message, HRESULT errorCode) const
 {
@@ -794,7 +808,7 @@ void CPanel::MessageBox_LastError(LPCWSTR caption) const
   { MessageBox_Error_HRESULT_Caption(GetLastError_noZero_HRESULT(), caption); }
 
 void CPanel::MessageBox_LastError() const
-  { MessageBox_LastError(L"7-Zip"); }
+  { MessageBox_LastError(L"meZip"); }
 
 void CPanel::MessageBox_Error_LangID(UINT resourceID) const
   { MessageBox_Error(LangString(resourceID)); }
@@ -841,7 +855,7 @@ bool CPanel::IsFSDrivesFolder() const { return IsFolderTypeEqTo("FSDrives"); }
 bool CPanel::IsAltStreamsFolder() const { return IsFolderTypeEqTo("AltStreamsFolder"); }
 bool CPanel::IsArcFolder() const
 {
-  return GetFolderTypeID().IsPrefixedBy_Ascii_NoCase("7-Zip");
+  return GetFolderTypeID().IsPrefixedBy_Ascii_NoCase("meZip");
 }
 
 bool CPanel::IsHashFolder() const
@@ -874,8 +888,10 @@ UString CPanel::GetDriveOrNetworkPrefix() const
 
 void CPanel::SetListViewMode(UInt32 index)
 {
-  if (index >= 4)
+  if (index >= 5)
     return;
+  const bool wasThumbs = (_listViewMode == kMeListMode_Thumbs);
+  const bool nowThumbs = (index == kMeListMode_Thumbs);
   _listViewMode = index;
   const LONG_PTR oldStyle = _listView.GetStyle();
   const DWORD newStyle = kStyles[index];
@@ -883,6 +899,12 @@ void CPanel::SetListViewMode(UInt32 index)
   // DWORD tickCount1 = GetTickCount();
   if ((oldStyle & LVS_TYPEMASK) != (LONG_PTR)newStyle)
     _listView.SetStyle((oldStyle & ~(LONG_PTR)(DWORD)LVS_TYPEMASK) | (LONG_PTR)newStyle);
+  if (wasThumbs != nowThumbs)
+  {
+    MeSetThumbMode(nowThumbs);
+    RefreshListCtrl_SaveFocused();
+  }
+  MeUpdateViewBar();
   // RefreshListCtrlSaveFocused();
   /*
   DWORD tickCount2 = GetTickCount();
@@ -1150,7 +1172,7 @@ void CPanel::TestArchives()
     
     extracter.ProgressDialog.CompressingMode = false;
     extracter.ProgressDialog.MainWindow = GetParent();
-    extracter.ProgressDialog.MainTitle = "7-Zip"; // LangString(IDS_APP_TITLE);
+    extracter.ProgressDialog.MainTitle = "meZip"; // LangString(IDS_APP_TITLE);
     extracter.ProgressDialog.MainAddTitle = title + L' ';
     
     extracter.ExtractCallbackSpec->OverwriteMode = NExtract::NOverwriteMode::kAskBefore;
@@ -1233,7 +1255,7 @@ LRESULT CALLBACK CPanel::ListNotifySubclass(
               && realIndex != kParentIndex
               && pPanelData->_selectedStatusVector[realIndex])
           {
-            lplvcd->clrTextBk = dmlib::getHeaderHotBackgroundColor();
+            lplvcd->clrTextBk = dmlib::getHotBackgroundColor();
           }
 
           if (pPanelData->_markDeletedItems

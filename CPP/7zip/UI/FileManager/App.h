@@ -7,6 +7,7 @@
 #include "../../../Windows/Control/ImageList.h"
 
 #include "AppState.h"
+#include "MeSidebar.h"
 #include "Panel.h"
 
 class CApp;
@@ -27,6 +28,11 @@ enum
   kMenuCmdID_Toolbar_Add = kMenuCmdID_Toolbar_Start,
   kMenuCmdID_Toolbar_Extract,
   kMenuCmdID_Toolbar_Test,
+  kMenuCmdID_Toolbar_Open,
+  kMenuCmdID_Toolbar_New,
+  kMenuCmdID_Toolbar_Delete,
+  kMenuCmdID_Toolbar_Columns,
+  kMenuCmdID_Toolbar_CodePage,
   kMenuCmdID_Toolbar_End
 };
 
@@ -49,10 +55,13 @@ public:
   virtual void DragBegin() Z7_override;
   virtual void DragEnd() Z7_override;
   virtual void RefreshTitle(bool always) Z7_override;
+  virtual void OnFocusedItemChanged() Z7_override;
 };
 
 
 class CDropTarget;
+
+const int kMeSidebarWidth = 230;
 
 class CApp
 {
@@ -79,6 +88,14 @@ public:
   NWindows::NControl::CCommandBar _commandBar;
   #endif
   NWindows::NControl::CToolBar _toolBar;
+  CMeSidebar _sidebar;
+  bool ShowSidebar;
+  UInt32 MePreviewMode; // 0 = hidden, 1 = below files, 2 = beside files, 3 = in sidebar
+  int MeSidebarWidth;
+  int MePreviewSize;    // height for "below", width for "beside"
+#ifdef ZIP7_DARKMODE
+  bool _meThemeDarkApplied; // theme used by the parts drawn by meZip itself
+#endif
 
   CDropTarget *_dropTargetSpec;
   CMyComPtr<IDropTarget> _dropTarget;
@@ -91,7 +108,14 @@ public:
     _window(NULL),
     AutoRefresh_Mode(true),
     NumPanels(2),
-    LastFocusedPanel(0)
+    LastFocusedPanel(0),
+    ShowSidebar(true),
+    MePreviewMode(1),
+    MeSidebarWidth(kMeSidebarWidth),
+    MePreviewSize(180)
+    #ifdef ZIP7_DARKMODE
+    , _meThemeDarkApplied(false)
+    #endif
   {
     SetPanels_AutoRefresh_Mode();
   }
@@ -253,7 +277,7 @@ public:
     if (mask & ((UInt32)1 << 31))
     {
       ShowButtonsLables = !g_IsSmallScreen;
-      LargeButtons = false;
+      LargeButtons = true;
       ShowStandardToolbar = ShowArchiveToolbar = true;
     }
     else
@@ -302,6 +326,16 @@ public:
   void TestArchives() { GetFocusedPanel().TestArchives(); }
 
   void OnNotify(int ctrlID, LPNMHDR pnmh);
+  void ShowToolbarDropdown(int commandID, const RECT &rcButton);
+  void ShowToolbarDropdownForCommand(int commandID);
+  void SwitchSidebar();
+  void SwitchPreviewMode(UInt32 mode);
+  void SetMeSidebarWidth(int width);
+  void SetMePreviewSize(int size);
+  void SaveMeLayout();
+  void OnThemeChanged();
+  void OnSystemThemeChanged();
+  void OnFocusedItemChanged() { if (_sidebar.IsCreated()) _sidebar.OnItemChanged(); }
 
   UString PrevTitle;
   void RefreshTitle(bool always = false);

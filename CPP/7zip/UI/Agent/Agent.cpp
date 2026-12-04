@@ -7,6 +7,7 @@
 #include "../../../../C/Sort.h"
 
 #include "../../../Common/ComTry.h"
+#include "../../../Common/IntToString.h"
 
 #include "../../../Windows/FileDir.h"
 #include "../../../Windows/FileName.h"
@@ -23,6 +24,8 @@
 #include "../FileManager/RegistryUtils.h"
 
 #include "Agent.h"
+
+UInt32 g_FmArcCodePage = 0; // meZip: code page for archive item names, 0 = default
 
 using namespace NWindows;
 
@@ -1277,7 +1280,7 @@ Z7_COM7F_IMF(CAgentFolder::GetFolderProperty(PROPID propID, PROPVARIANT *value))
       case kpidNumSubFiles:  prop = dir.NumSubFiles; break;
         // case kpidName:         prop = dir.Name; break;
       // case kpidPath:         prop = _proxy2->GetFullPathPrefix(_proxyDirIndex); break;
-      case kpidType: prop = UString("7-Zip.") + _agentSpec->ArchiveType; break;
+      case kpidType: prop = UString("meZip.") + _agentSpec->ArchiveType; break;
       case kpidCRC: if (dir.CrcIsDefined) { prop = dir.Crc; } break;
     }
     
@@ -1293,7 +1296,7 @@ Z7_COM7F_IMF(CAgentFolder::GetFolderProperty(PROPID propID, PROPVARIANT *value))
     case kpidNumSubFiles:  prop = dir.NumSubFiles; break;
     case kpidName:         prop = dir.Name; break;
     case kpidPath:         prop = _proxy->GetDirPath_as_Prefix(_proxyDirIndex); break;
-    case kpidType: prop = UString("7-Zip.") + _agentSpec->ArchiveType; break;
+    case kpidType: prop = UString("meZip.") + _agentSpec->ArchiveType; break;
     case kpidCRC: if (dir.CrcIsDefined) prop = dir.Crc; break;
   }
   }
@@ -1673,8 +1676,19 @@ Z7_COM7F_IMF(CAgent::Open(
   }
   */
 
+  // meZip: optional code page for archive item names (0 = default)
+  CObjectVector<CProperty> openProps;
+  if (g_FmArcCodePage != 0)
+  {
+    CProperty &prop = openProps.AddNew();
+    prop.Name = "cp";
+    char cpSz[16];
+    ConvertUInt32ToString(g_FmArcCodePage, cpSz);
+    prop.Value = cpSz;
+  }
+
   COpenOptions options;
-  options.props = NULL;
+  options.props = openProps.IsEmpty() ? NULL : &openProps;
   options.codecs = g_CodecsObj;
   options.types = &types;
   CIntVector exl;

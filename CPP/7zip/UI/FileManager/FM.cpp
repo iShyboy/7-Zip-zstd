@@ -192,13 +192,26 @@ static bool g_PanelsInfoDefined = false;
 static bool g_WindowWasCreated = false;
 
 static int g_StartCaptureMousePos;
+static int g_StartCaptureMousePosY;
 static int g_StartCaptureSplitterPos;
+
+enum EMeDragSplitter
+{
+  kMeDrag_None,
+  kMeDrag_Panels,
+  kMeDrag_Sidebar,
+  kMeDrag_Preview
+};
+static EMeDragSplitter g_MeDragSplitter = kMeDrag_None;
+static int g_MeDragStartSize = 0;
+static RECT g_MeSidebarSplitter; // client rect of the sidebar divider
+static RECT g_MePreviewSplitter; // client rect of the preview divider
 
 CApp g_App;
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
-static const wchar_t * const kWindowClass = L"7-Zip::FM";
+static const wchar_t * const kWindowClass = L"meZip::FM";
 
 #ifdef UNDER_CE
 #define WS_OVERLAPPEDWINDOW ( \
@@ -246,7 +259,7 @@ static BOOL InitInstance(int nCmdShow)
 
   // LoadString(hInstance, IDS_CLASS, windowClass, MAX_LOADSTRING);
 
-  UString title ("7-Zip"); // LangString(IDS_APP_TITLE, 0x03000000);
+  UString title ("meZip"); // LangString(IDS_APP_TITLE, 0x03000000);
 
   /*
   //If it is already running, then focus on the window
@@ -566,7 +579,7 @@ static const CSwitchForm kSwitchForms[kNumSwitches] =
 
 static void ErrorMessage(const wchar_t *s)
 {
-  MessageBoxW(NULL, s, L"7-Zip", MB_ICONERROR);
+  MessageBoxW(NULL, s, L"meZip", MB_ICONERROR);
 }
 
 static void ErrorMessage(const char *s)
@@ -879,6 +892,8 @@ static void SaveWindowInfo(HWND aWnd)
   info.Save();
 }
 
+static const UINT_PTR kMeThemeTimerID = 0x4D45;
+
 static void ExecuteCommand(UINT commandID)
 {
   CPanel::CDisableTimerProcessing disableTimerProcessing1(g_App.Panels[0]);
@@ -889,6 +904,13 @@ static void ExecuteCommand(UINT commandID)
     case kMenuCmdID_Toolbar_Add: g_App.AddToArchive(); break;
     case kMenuCmdID_Toolbar_Extract: g_App.ExtractArchives(); break;
     case kMenuCmdID_Toolbar_Test: g_App.TestArchives(); break;
+    case kMenuCmdID_Toolbar_Open: g_App.GetFocusedPanel().MeOpenArchiveDialog(); break;
+    case kMenuCmdID_Toolbar_New: g_App.GetFocusedPanel().MeNewArchiveDialog(); break;
+    case kMenuCmdID_Toolbar_Delete: g_App.Delete(GetKeyState(VK_SHIFT) >= 0); break;
+    case kMenuCmdID_Toolbar_Columns:
+    case kMenuCmdID_Toolbar_CodePage:
+      g_App.ShowToolbarDropdownForCommand(commandID);
+      break;
   }
 }
 
@@ -1061,13 +1083,36 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     // case WM_MOVE: break;
     
     case WM_LBUTTONDOWN:
-      g_StartCaptureMousePos = LOWORD(lParam);
-      g_StartCaptureSplitterPos = g_Splitter.GetPos();
+    {
+      const int mx = (short)LOWORD(lParam);
+      const int my = (short)HIWORD(lParam);
+      POINT pt = { mx, my };
+      if (::PtInRect(&g_MeSidebarSplitter, pt))
+      {
+        g_MeDragSplitter = kMeDrag_Sidebar;
+        g_MeDragStartSize = g_App.MeSidebarWidth;
+      }
+      else if (::PtInRect(&g_MePreviewSplitter, pt))
+      {
+        g_MeDragSplitter = kMeDrag_Preview;
+        g_MeDragStartSize = g_App.MePreviewSize;
+      }
+      else
+      {
+        g_MeDragSplitter = kMeDrag_Panels;
+        g_StartCaptureSplitterPos = g_Splitter.GetPos();
+      }
+      g_StartCaptureMousePos = mx;
+      g_StartCaptureMousePosY = my;
       ::SetCapture(hWnd);
       break;
+    }
     
     case WM_LBUTTONUP:
     {
+      if (g_MeDragSplitter == kMeDrag_Sidebar || g_MeDragSplitter == kMeDrag_Preview)
+        g_App.SaveMeLayout();
+      g_MeDragSplitter = kMeDrag_None;
       ::ReleaseCapture();
       break;
     }
@@ -1076,9 +1121,42 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
       if ((wParam & MK_LBUTTON) != 0 && ::GetCapture() == hWnd)
       {
-        g_Splitter.SetPos(hWnd, g_StartCaptureSplitterPos +
-            (short)LOWORD(lParam) - g_StartCaptureMousePos);
+        const int mx = (short)LOWORD(lParam);
+        const int my = (short)HIWORD(lParam);
+        switch (g_MeDragSplitter)
+        {
+          case kMeDrag_Sidebar:
+            g_App.SetMeSidebarWidth(g_MeDragStartSize + mx - g_StartCaptureMousePos);
+            break;
+          case kMeDrag_Preview:
+            // dragging the divider towards the panels makes the preview smaller
+            g_App.SetMePreviewSize(g_MeDragStartSize -
+                (g_App.MePreviewMode == 2 ? mx - g_StartCaptureMousePos : my - g_StartCaptureMousePosY));
+            break;
+          default:
+            g_Splitter.SetPos(hWnd, g_StartCaptureSplitterPos + mx - g_StartCaptureMousePos);
+            break;
+        }
         g_App.MoveSubWindows();
+      }
+      break;
+    }
+
+    case WM_SETCURSOR:
+    {
+      POINT pt;
+      ::GetCursorPos(&pt);
+      ::ScreenToClient(hWnd, &pt);
+      if (::PtInRect(&g_MeSidebarSplitter, pt)
+          || (g_App.MePreviewMode == 2 && ::PtInRect(&g_MePreviewSplitter, pt)))
+      {
+        ::SetCursor(::LoadCursor(NULL, IDC_SIZEWE));
+        return TRUE;
+      }
+      if (g_App.MePreviewMode != 2 && ::PtInRect(&g_MePreviewSplitter, pt))
+      {
+        ::SetCursor(::LoadCursor(NULL, IDC_SIZENS));
+        return TRUE;
       }
       break;
     }
@@ -1139,10 +1217,19 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
       return 0;
     */
       
-    /*
     case WM_SETTINGCHANGE:
+      // "System" color mode: we check Windows theme a little later (many messages can arrive)
+      ::SetTimer(hWnd, kMeThemeTimerID, 400, NULL);
       break;
-    */
+
+    case WM_TIMER:
+      if (wParam == kMeThemeTimerID)
+      {
+        ::KillTimer(hWnd, kMeThemeTimerID);
+        g_App.OnSystemThemeChanged();
+        return 0;
+      }
+      break;
     
     case WM_NOTIFY:
     {
@@ -1211,20 +1298,92 @@ void CApp::MoveSubWindows()
   }
   
   int ySize = MyMax((int)(rect.bottom - headerSize), 0);
-  
-  if (NumPanels > 1)
+
+  // meZip: resizable folder tree at the left side
+  ::SetRectEmpty(&g_MeSidebarSplitter);
+  ::SetRectEmpty(&g_MePreviewSplitter);
+
+  int leftOffset = 0;
+  if (ShowSidebar && _sidebar.IsCreated() && xSize > MeSidebarWidth + 320)
   {
-    Panels[0].Move(0, headerSize, g_Splitter.GetPos(), ySize);
-    int xWidth1 = g_Splitter.GetPos() + kSplitterWidth;
-    Panels[1].Move(xWidth1, headerSize, xSize - xWidth1, ySize);
+    _sidebar.Move(0, headerSize, MeSidebarWidth, ySize);
+    _sidebar.Show(true);
+    ::SetRect(&g_MeSidebarSplitter, MeSidebarWidth, headerSize,
+        MeSidebarWidth + kSplitterWidth, headerSize + ySize);
+    leftOffset = MeSidebarWidth + kSplitterWidth;
+  }
+  else if (_sidebar.IsCreated())
+    _sidebar.Show(false);
+
+  int areaWidth = xSize - leftOffset;
+  int areaHeight = ySize;
+  int panelsWidth = areaWidth;
+  int panelsHeight = areaHeight;
+
+  /* The preview is only shown when a previewable item is selected. It takes
+     space from the panels, from the sidebar, or stays hidden. */
+  /* Don't hide the preview just because it was resized: it would disappear
+     while dragging its divider and could not be dragged back. */
+  const bool showPreview = MePreviewMode != 0 && _sidebar.GetPreviewWindow() != NULL
+      && _sidebar.HasPreviewBitmap() && areaWidth > 120 && areaHeight > 80;
+  if (showPreview && MePreviewMode == 3)
+  {
+    // Bandizip style: preview docked at the bottom of the folder tree
+    const int ph = MyMax(60, MyMin(MePreviewSize, ySize - 100));
+    _sidebar.LayoutSidebarPreview(ph);
+    ::SetRect(&g_MePreviewSplitter, 0, headerSize + ySize - ph,
+        MeSidebarWidth, headerSize + ySize - ph + kSplitterWidth);
   }
   else
   {
-    /*
-    int otherPanel = 1 - LastFocusedPanel;
-    if (PanelsCreated[otherPanel])
-      Panels[otherPanel].Move(0, headerSize, 0, ySize);
-    */
-    Panels[LastFocusedPanel].Move(0, headerSize, xSize, ySize);
+    if (_sidebar.IsPreviewInSidebar())
+      _sidebar.LayoutSidebarPreview(0);
+  }
+
+  if (showPreview && MePreviewMode != 3)
+  {
+    if (MePreviewMode == 1) // below files
+    {
+      int ph = MyMax(60, MyMin(MePreviewSize, areaHeight - 100));
+      if (ph < areaHeight)
+      {
+        panelsHeight = areaHeight - ph - kSplitterWidth;
+        _sidebar.MovePreview(leftOffset, headerSize + panelsHeight + kSplitterWidth,
+            areaWidth, ph);
+        ::SetRect(&g_MePreviewSplitter, leftOffset, headerSize + panelsHeight,
+            leftOffset + areaWidth, headerSize + panelsHeight + kSplitterWidth);
+      }
+    }
+    else // beside files (right)
+    {
+      int pw = MyMax(80, MyMin(MePreviewSize, areaWidth - 120));
+      if (pw < areaWidth)
+      {
+        panelsWidth = areaWidth - pw - kSplitterWidth;
+        _sidebar.MovePreview(leftOffset + panelsWidth + kSplitterWidth, headerSize,
+            pw, areaHeight);
+        ::SetRect(&g_MePreviewSplitter, leftOffset + panelsWidth, headerSize,
+            leftOffset + panelsWidth + kSplitterWidth, headerSize + areaHeight);
+      }
+    }
+  }
+
+  if (_sidebar.IsPreviewInSidebar())
+    _sidebar.ShowPreview(showPreview);
+  else if (IsRectEmpty(&g_MePreviewSplitter) && _sidebar.GetPreviewWindow())
+    _sidebar.ShowPreview(false);
+  else if (!IsRectEmpty(&g_MePreviewSplitter))
+    _sidebar.ShowPreview(true);
+
+  if (NumPanels > 1)
+  {
+    int splitPos = MyMin(g_Splitter.GetPos(), MyMax(panelsWidth - kPanelSizeMin, 0));
+    Panels[0].Move(leftOffset, headerSize, splitPos, panelsHeight);
+    int xWidth1 = splitPos + kSplitterWidth;
+    Panels[1].Move(leftOffset + xWidth1, headerSize, panelsWidth - xWidth1, panelsHeight);
+  }
+  else
+  {
+    Panels[LastFocusedPanel].Move(leftOffset, headerSize, panelsWidth, panelsHeight);
   }
 }

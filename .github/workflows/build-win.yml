@@ -1,0 +1,74 @@
+name: Build Windows (x64)
+
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+jobs:
+  windows-x64:
+    runs-on: windows-2025-vs2026
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@v3 # nosonar
+        with:
+          msbuild-architecture: x64
+
+      - name: Find vcvarsall path
+        # init Developer Command Prompt at compile phase
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`vswhere -latest -property installationPath`) do (
+            echo VCVARSALL_PATH=%%i\VC\Auxiliary\Build\vcvarsall.bat >> %GITHUB_ENV%
+          )
+
+      - name: Pre-requirements (darkmodelib)
+        shell: cmd
+        run: |
+          @if exist DarkMode\lib\src (
+            @echo use DarkMode/lib
+          ) else (
+            git submodule update --init --recursive DarkMode/lib
+            if %errorlevel% neq 0 (
+              @echo checkout module failed, clone ...
+              git clone https://github.com/ozone10/darkmodelib.git DarkMode/lib
+            )
+          )
+
+      - name: Compiling x64
+        shell: cmd
+        run: |
+          call "%VCVARSALL_PATH%" x64
+          set WDIR=%cd%
+          set PLATFORM=x64
+          set SUBSYS=6.00
+          set ROOT=%cd%\CPP\7zip
+          set OUTDIR=%WDIR%\build\bin-%PLATFORM%
+          set ZIP7_DARKMODE=1
+          set LFLAGS=/SUBSYSTEM:WINDOWS,%SUBSYS%
+          set ERRFILE=
+          set STOP_ON_ERROR=1
+
+          echo "********"
+          echo "Working Dir: %WDIR%"
+          echo "Platform:    %PLATFORM%"
+          echo "SUBSYS:      %SUBSYS%"
+
+          @echo off
+          call CPP\build-it.cmd -no-init
+          IF %errorlevel% NEQ 0 EXIT 1
+
+      - name: Test
+        shell: cmd
+        run: |
+          set Z7_PATH=build\bin-x64\7z.exe
+          tclsh tests\7z-test.tcl -verbose tsem
+
+      - name: Upload a Build Artifact
+        uses: actions/upload-artifact@v6
+        with:
+          path: ${{ github.workspace }}\build\**\*
+          name: binary-x64

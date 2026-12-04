@@ -23,6 +23,7 @@
 #include "RegistryUtils.h"
 #include "SettingsPage.h"
 #include "SettingsPageRes.h"
+#include "App.h"
 
 #ifdef ZIP7_DARKMODE
 #include "../../../../DarkMode/lib/include/Darkmodelib.h"
@@ -119,6 +120,11 @@ int CSettingsPage::AddMemComboItem(UInt64 size, UInt64 percents, bool isDefault)
   return index;
 }
 */
+
+#ifdef ZIP7_DARKMODE
+// combo index -> registry value of "ColorMode" (2 = follow system, 0 = light/classic, 1 = dark)
+static const int k_ClrModeFromComboIndex[3] = { 2, 0, 1 };
+#endif
 
 bool CSettingsPage::OnInit()
 {
@@ -270,13 +276,18 @@ bool CSettingsPage::OnInit()
 
     if (isININotUsed)
     {
-      _curClrMode = Read_ClrMode();
-      const wchar_t* modes[] = { L"classic", L"dark", L"system" };
+      // combo order: System, Light, Dark. Registry values: 2 = system, 0 = light (classic), 1 = dark.
+      _curClrMode = (int)Read_ClrMode();
+      const wchar_t* modes[] = { L"System", L"Light", L"Dark" };
       for (const auto& mode : modes)
       {
         _clrModeCombo.AddString(mode);
       }
-      _clrModeCombo.SetCurSel(_curClrMode);
+      int sel = 0; // System
+      for (int i = 0; i < 3; i++)
+        if (k_ClrModeFromComboIndex[i] == _curClrMode)
+          sel = i;
+      _clrModeCombo.SetCurSel(sel);
     }
     else
     {
@@ -374,31 +385,12 @@ LONG CSettingsPage::OnApply()
 #ifdef ZIP7_DARKMODE
   if (_clrMode_wasChanged)
   {
-    _curClrMode = _clrModeCombo.GetCurSel();
-    Save_ClrMode(_curClrMode);
-    switch (_curClrMode)
     {
-      case 0:
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
-        break;
-      }
-
-      case 2:
-      {
-        dmlib::setDarkModeConfig();
-        break;
-      }
-
-      //case 1:
-      default:
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::dark));
-        break;
-      }
+      const int sel = _clrModeCombo.GetCurSel();
+      _curClrMode = (sel >= 0 && sel < 3) ? k_ClrModeFromComboIndex[sel] : 2;
     }
-
-    dmlib::setDefaultColors(true);
+    Save_ClrMode((UInt32)_curClrMode);
+    Apply_ClrMode((UInt32)_curClrMode);
 
     HWND hOption = GetParent();
     dmlib::setChildCtrlsTheme(hOption);
@@ -409,6 +401,9 @@ LONG CSettingsPage::OnApply()
     dmlib::setChildCtrlsTheme(hMain);
     dmlib::setDarkTitleBarEx(hMain, true);
     RedrawWindow(hMain, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+
+    // toolbar icons, sidebar, thumbnails: they are drawn by meZip itself
+    g_App.OnThemeChanged();
 
     _clrMode_wasChanged = false;
   }
@@ -457,7 +452,7 @@ LONG CSettingsPage::OnApply()
         s.Add_LF();
         s += "Are you sure you want set that unsafe value for memory usage?";
         
-        int res = MessageBoxW(*this, s, L"7-Zip", MB_YESNOCANCEL | MB_ICONQUESTION);
+        int res = MessageBoxW(*this, s, L"meZip", MB_YESNOCANCEL | MB_ICONQUESTION);
         if (res != IDYES)
           needSave = false;
       }
