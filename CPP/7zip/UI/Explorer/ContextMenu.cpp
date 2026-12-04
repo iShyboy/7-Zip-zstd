@@ -1686,9 +1686,10 @@ Z7_COMWF_B CZipExplorerCommand::GetIcon(IShellItemArray * /* psiItemArray */, LP
   *ppszIcon = NULL;
   // return E_NOTIMPL;
   UString imageName = fs2us(NWindows::NDLL::GetModuleDirPrefix());
-  // imageName += "7zG.exe";
-  imageName += "7-zip.dll";
-  // imageName += ",190";
+  /* Use the File Manager executable icon (meZip), so context menu items follow
+     the program icon even when the shell extension DLL is cached by Explorer. */
+  imageName += "7zFM.exe";
+  imageName += ",0";
   return My_SHStrDupW(imageName, ppszIcon);
   // COM_TRY_END
 }

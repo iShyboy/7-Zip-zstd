@@ -273,16 +273,39 @@ void Apply_ClrMode(UInt32 clrMode)
   dmlib::setDarkModeConfigEx(dmType);
   dmlib::setDefaultColors(true);
 
-  /* Align the dialog/window background with the file view. dmlib's defaults
-     give dialogs a different shade than the file list, which is noticeable
-     when several windows are visible at once. */
   if (dmlib::isEnabled())
   {
-    const COLORREF bg = dmlib::getViewBackgroundColor();
-    dmlib::setBackgroundColor(bg);
-    dmlib::setDlgBackgroundColor(bg);
-    dmlib::updateThemeBrushesAndPens();
-    dmlib::setSysColor(COLOR_WINDOW, bg);
+    if (dmlib::isThemeDark())
+    {
+      /* dmlib's built-in dark palette has a blue/green tint. Use a neutral
+         dark palette that matches the rest of the system (OpenCode style). */
+      dmlib::setBackgroundColor(RGB(0x1E, 0x1E, 0x1E));
+      dmlib::setCtrlBackgroundColor(RGB(0x25, 0x25, 0x25));
+      dmlib::setDlgBackgroundColor(RGB(0x18, 0x18, 0x18));
+      dmlib::setTextColor(RGB(0xE6, 0xE6, 0xE6));
+      dmlib::setDarkerTextColor(RGB(0xC8, 0xC8, 0xC8));
+      dmlib::setEdgeColor(RGB(0x3C, 0x3C, 0x3C));
+      dmlib::setViewBackgroundColor(RGB(0x1E, 0x1E, 0x1E));
+      dmlib::setViewTextColor(RGB(0xE0, 0xE0, 0xE0));
+      dmlib::setViewGridlinesColor(RGB(0x33, 0x33, 0x33));
+      dmlib::setHeaderBackgroundColor(RGB(0x1E, 0x1E, 0x1E));
+      dmlib::setHeaderHotBackgroundColor(RGB(0x2B, 0x2B, 0x2B));
+      dmlib::setHeaderTextColor(RGB(0xC8, 0xC8, 0xC8));
+      dmlib::setHeaderEdgeColor(RGB(0x3C, 0x3C, 0x3C));
+      dmlib::updateThemeBrushesAndPens();
+      dmlib::updateViewBrushesAndPens();
+      dmlib::calculateTreeViewStyle();
+      dmlib::setSysColor(COLOR_WINDOW, RGB(0x25, 0x25, 0x25));
+    }
+    else
+    {
+      // Light mode: align dialog/window background with the file view.
+      const COLORREF bg = dmlib::getViewBackgroundColor();
+      dmlib::setBackgroundColor(bg);
+      dmlib::setDlgBackgroundColor(bg);
+      dmlib::updateThemeBrushesAndPens();
+      dmlib::setSysColor(COLOR_WINDOW, bg);
+    }
   }
 }
 #endif

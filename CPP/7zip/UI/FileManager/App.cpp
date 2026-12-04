@@ -1199,8 +1199,8 @@ void CApp::SetMeSidebarWidth(int width)
   int maxWidth = 200;
   if (_window && ::GetClientRect(_window, &rc))
     maxWidth = MyMax(maxWidth, (int)(rc.right - 320));
+  // the caller (splitter drag) performs a single MoveSubWindows() afterwards
   MeSidebarWidth = MyMax(120, MyMin(width, maxWidth));
-  MoveSubWindows();
 }
 
 void CApp::SetMePreviewSize(int size)
@@ -1209,8 +1209,8 @@ void CApp::SetMePreviewSize(int size)
   int maxSize = 80;
   if (_window && ::GetClientRect(_window, &rc))
     maxSize = MyMax(maxSize, (int)((MePreviewMode == 1 ? rc.bottom : rc.right) / 2));
+  // the caller (splitter drag) performs a single MoveSubWindows() afterwards
   MePreviewSize = MyMax(60, MyMin(size, maxSize));
-  MoveSubWindows();
 }
 
 void CApp::RefreshTitlePanel(unsigned panelIndex, bool always)

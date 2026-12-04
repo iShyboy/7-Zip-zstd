@@ -1322,8 +1322,10 @@ void CApp::MoveSubWindows()
 
   /* The preview is only shown when a previewable item is selected. It takes
      space from the panels, from the sidebar, or stays hidden. */
+  /* Don't hide the preview just because it was resized: it would disappear
+     while dragging its divider and could not be dragged back. */
   const bool showPreview = MePreviewMode != 0 && _sidebar.GetPreviewWindow() != NULL
-      && _sidebar.HasPreviewBitmap() && areaWidth > 240 && areaHeight > 160;
+      && _sidebar.HasPreviewBitmap() && areaWidth > 120 && areaHeight > 80;
   if (showPreview && MePreviewMode == 3)
   {
     // Bandizip style: preview docked at the bottom of the folder tree
@@ -1354,7 +1356,7 @@ void CApp::MoveSubWindows()
     }
     else // beside files (right)
     {
-      int pw = MyMax(80, MyMin(MePreviewSize, areaWidth - 200));
+      int pw = MyMax(80, MyMin(MePreviewSize, areaWidth - 120));
       if (pw < areaWidth)
       {
         panelsWidth = areaWidth - pw - kSplitterWidth;
